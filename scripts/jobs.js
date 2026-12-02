@@ -1,6 +1,30 @@
 // Supabaseからお仕事一覧を取得
+document.addEventListener("DOMContentLoaded", () => {
+  const prefecture = document.getElementById("jobWorkPrefecture");
+  PREFECTURES.forEach(value => prefecture.add(new Option(value, value)));
+  document.getElementById("jobPaymentAll").addEventListener("click", () => {
+    setCheckedValues("jobPaymentMethod", PAYMENT_METHOD_KEYS);
+  });
+  const updatePersonalHelpFields = () => {
+    const personalHelp = ["neighborhood_help", "other"].includes(
+      document.getElementById("jobWorkCategory").value
+    );
+    document.getElementById("jobBreakMinutes").disabled = personalHelp;
+    document.getElementById("jobStartTime").disabled = personalHelp;
+    document.getElementById("jobEndTime").disabled = personalHelp;
+    document.getElementById("jobPayType").disabled = personalHelp;
+    document.getElementById("jobPayAmount").disabled = personalHelp;
+    document.getElementById("jobPayAmountMax").disabled = personalHelp;
+    document.getElementById("jobPersonalHelpNotice").hidden = !personalHelp;
+    document.getElementById("jobLaborHelpNotice").hidden = personalHelp;
+  };
+  document.getElementById("jobWorkCategory").addEventListener("change", updatePersonalHelpFields);
+  updatePersonalHelpFields();
+  setCheckedValues("jobPaymentMethod", ["cash_on_site"]);
+});
+
 async function fetchJobs() {
-  const jobColumns = 'id, title, location, salary, duties, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, payment_method, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
+  const jobColumns = 'id, title, location, salary, duties, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, work_prefecture, payment_method, payment_methods, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
   const legacyJobColumns = jobColumns.replace(", image_urls", "");
   const pageSize = 1000;
   const loadPages = async columns => {
@@ -76,9 +100,11 @@ async function publishJob() {
   const title = document.getElementById("jobTitle").value.trim();
   const workCategory = document.getElementById("jobWorkCategory").value;
   const workDate = document.getElementById("jobWorkDate").value || null;
-  const paymentMethod = "cash_on_site";
+  const paymentMethods = getCheckedValues("jobPaymentMethod");
+  const workPrefecture = document.getElementById("jobWorkPrefecture").value;
+  const startTime = document.getElementById("jobStartTime").value;
+  const endTime = document.getElementById("jobEndTime").value;
   const location = getLocationPreferencesFromForm("jobLocationPrefecture", "jobLocation").trim();
-  const salary = document.getElementById("jobSalary").value.trim();
   const duties = document.getElementById("jobDuties").value.trim();
   const capacity = parseInt(document.getElementById("jobCapacity").value) || 1;
   const payType = document.getElementById("jobPayType").value;
@@ -99,13 +125,6 @@ async function publishJob() {
   const allowanceDetails = document.getElementById("jobAllowanceDetails").value.trim();
   const checkedTags = Array.from(document.querySelectorAll('input[name="jobTag"]:checked')).map(cb => cb.value);
   const workPreferences = getCheckedValues("jobWorkPreference");
-  const durationValue = document.getElementById("jobDurationDays").value;
-  const durationDays = durationValue === "keep" ? null : Number(durationValue);
-  if (durationDays !== null && !JOB_DURATION_OPTIONS.includes(durationDays)) {
-    alert("掲載期間を選択してください。");
-    return;
-  }
-
   if (!title) {
     alert("募集タイトルは必須項目です。");
     return;
@@ -113,6 +132,16 @@ async function publishJob() {
 
   if (!Object.prototype.hasOwnProperty.call(WORK_CATEGORY_LABELS, workCategory)) {
     alert("作業カテゴリを選択してください。");
+    return;
+  }
+
+  if (!paymentMethods.length || paymentMethods.some(method => !PAYMENT_METHOD_KEYS.includes(method))) {
+    alert("報酬の支払い方法を1つ以上選択してください。");
+    return;
+  }
+
+  if (!PREFECTURES.includes(workPrefecture)) {
+    alert("実際の作業場所の都道府県を選択してください。");
     return;
   }
 
@@ -125,48 +154,51 @@ async function publishJob() {
     alert("勤務地を入力してください。番地など個人宅を特定できる情報は入力しないでください。");
     return;
   }
+  if (PREFECTURES.some(prefecture => prefecture !== workPrefecture && location.includes(prefecture))) {
+    alert("勤務地と作業場所の都道府県を一致させてください。");
+    return;
+  }
 
   if (workDate) {
-    const today = new Date();
-    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const existingWorkDate = editingJobId === null
-      ? null
-      : cachedJobs.find(job => String(job.id) === String(editingJobId))?.work_date;
-    if (workDate < localToday && workDate !== existingWorkDate) {
+    const todayInJapan = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    if (workDate < todayInJapan) {
       alert("作業日は今日以降の日付を選択してください。");
       return;
     }
   }
 
-  if (title.length > 80 || location.length > 500 || salary.length > 100 || duties.length > 2000 ||
+  if (title.length > 80 || location.length > 500 || duties.length > 2000 ||
       overtimeDetails.length > 300 || allowanceDetails.length > 1000 ||
       payConditionDetails.length > 500 || experienceRequirementDetails.length > 500) {
     alert("入力欄の文字数上限を超えています。お仕事情報を短くして再度お試しください。");
     return;
   }
 
-  if (breakMinutes !== null &&
-      (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 1440)) {
-    alert("休憩時間は0〜1,440分の整数で入力してください。");
-    return;
+  const personalHelpCategory = ["neighborhood_help", "other"].includes(workCategory);
+  if (!personalHelpCategory) {
+    if (breakMinutes === null || !Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 1440) {
+      alert("休憩時間を0〜1,440分の整数で入力してください。");
+      return;
+    }
+    if (!startTime || !endTime || startTime === endTime) {
+      alert("開始時間と終了時間を入力してください。24時間以上の作業は登録できません。");
+      return;
+    }
+    if (!["hourly", "daily"].includes(payType) || !Number.isInteger(payAmount) || payAmount <= 0 || payAmount > 100000000) {
+      alert("給与区分と下限金額（1〜100,000,000円の整数）を入力してください。");
+      return;
+    }
   }
 
-  if (/-\s*\d/.test(salary)) {
-    alert("給与表記にマイナスの金額は入力できません。");
-    return;
-  }
-
-  if ((payType && (!Number.isFinite(payAmount) || !Number.isInteger(payAmount) || payAmount <= 0 || payAmount > 100000000)) ||
-      (!payType && payAmountValue)) {
-    alert("給与の絞り込み条件を設定する場合は、給与区分と1〜100,000,000円の整数を入力してください。");
-    return;
-  }
-
-  if ((payAmountMax !== null &&
-       (!payType || !Number.isInteger(payAmountMax) || payAmountMax <= 0 || payAmountMax > 100000000 || !payAmount)) ||
-      (payAmount !== null && payAmountMax !== null && payAmountMax < payAmount)) {
-    alert("給与上限を入力する場合は、給与区分と下限も入力し、上限を下限以上にしてください。金額は1〜100,000,000円の整数です。");
-    return;
+  if (!personalHelpCategory) {
+    if ((payAmountMax !== null &&
+         (!payType || !Number.isInteger(payAmountMax) || payAmountMax <= 0 || payAmountMax > 100000000 || !payAmount)) ||
+        (payAmount !== null && payAmountMax !== null && payAmountMax < payAmount)) {
+      alert("給与上限を入力する場合は、給与区分と下限も入力し、上限を下限以上にしてください。金額は1〜100,000,000円の整数です。");
+      return;
+    }
   }
 
   if (!jobImagesSchemaReady && pendingJobImageFiles.length) {
@@ -174,6 +206,20 @@ async function publishJob() {
     return;
   }
 
+  const { data: wageCheck, error: wageError } = await supabaseClient.rpc("validate_spot_job_wage", {
+    p_prefecture: workPrefecture, p_work_date: workDate, p_pay_type: payType,
+    p_pay_amount: personalHelpCategory ? null : payAmount,
+    p_start_time: personalHelpCategory ? null : startTime,
+    p_end_time: personalHelpCategory ? null : endTime,
+    p_break_minutes: personalHelpCategory ? null : breakMinutes,
+    p_category: workCategory
+  });
+  if (wageError || !wageCheck?.valid) {
+    alert(`給与条件を確認できませんでした: ${wageError?.message || wageCheck?.message || "最低賃金の設定を確認してください。"}`);
+    return;
+  }
+
+  const salary = `${payType === "hourly" ? "時給" : "日給"} ${payAmount.toLocaleString("ja-JP")}円${payAmountMax !== null ? `〜${payAmountMax.toLocaleString("ja-JP")}円` : ""}`;
   let uploadedImages;
   try {
     uploadedImages = jobImagesSchemaReady
@@ -192,11 +238,19 @@ async function publishJob() {
     title, location, salary, duties, capacity,
     category: workCategory,
     work_date: workDate,
-    payment_method: paymentMethod,
+    work_prefecture: workPrefecture,
+    payment_method: paymentMethods[0],
+    payment_methods: paymentMethods,
+    pay_type: personalHelpCategory ? null : payType,
+    pay_amount: personalHelpCategory ? null : payAmount,
+    pay_amount_max: personalHelpCategory ? null : payAmountMax,
+    start_time: personalHelpCategory ? null : startTime,
+    end_time: personalHelpCategory ? null : endTime,
+    break_minutes: personalHelpCategory ? null : breakMinutes,
     work_style: workPreferences.some(value => ["employment:spot", "employment:short_term"].includes(value)) ? "short" : "regular",
     work_preferences: workPreferences,
-    start_time: document.getElementById("jobStartTime").value || null,
-    end_time: document.getElementById("jobEndTime").value || null,
+    start_time: startTime,
+    end_time: endTime,
     break_minutes: breakMinutes,
     overtime_details: overtimeDetails,
     allowance_details: allowanceDetails,
@@ -212,7 +266,6 @@ async function publishJob() {
     tags: getNormalizedJobTags(checkedTags),
     image_url: imageUrls[0] || null,
     ...(jobImagesSchemaReady && { image_urls: imageUrls }),
-    ...(durationDays !== null && { expires_at: getJobExpiryDateFromDays(durationDays) }),
     ...(!editingJobId && { owner_id: currentUser.id })
   };
 
@@ -270,6 +323,10 @@ function editJob(id) {
   document.getElementById("jobTitle").value = job.title || "";
   document.getElementById("jobWorkCategory").value = job.category || "other";
   document.getElementById("jobWorkDate").value = job.work_date || "";
+  setCheckedValues("jobPaymentMethod", Array.isArray(job.payment_methods) && job.payment_methods.length
+    ? job.payment_methods
+    : PAYMENT_METHOD_KEYS.includes(job.payment_method) ? [job.payment_method] : []);
+  document.getElementById("jobWorkPrefecture").value = job.work_prefecture || "";
   setCheckedValues("jobWorkPreference", job.work_preferences);
   setJobImagesForEdit(job);
 
@@ -280,7 +337,6 @@ function editJob(id) {
     "jobLocationPrefectureOptions",
     "jobLocationPrefecture"
   );
-  document.getElementById("jobSalary").value = job.salary || "";
   document.getElementById("jobStartTime").value = job.start_time || "";
   document.getElementById("jobEndTime").value = job.end_time || "";
   document.getElementById("jobBreakMinutes").value = job.break_minutes ?? "";
@@ -308,7 +364,6 @@ function editJob(id) {
   document.getElementById("jobExperienceRequirementDetails").value = job.experience_requirement_details || "";
   document.getElementById("jobDuties").value = job.duties || "";
   document.getElementById("jobCapacity").value = getCapacityOptionValue(job.capacity);
-  setJobDurationControl(true, job);
   const legacyLocation = parseLocationPreferences(job.location || "").otherLocations.length > 0;
   document.getElementById("jobLocationLegacyNotice").classList.toggle("hidden", !legacyLocation);
   const jobTags = getNormalizedJobTags(job.tags);
@@ -331,7 +386,6 @@ function duplicateJob(id) {
   if (!currentUser || accountType !== "employer" || !job || job.owner_id !== currentUser.id) return;
   editJob(id);
   editingJobId = null;
-  setJobDurationControl(false);
   document.getElementById("jobFormHeading").innerText = "お仕事を複製して新規投稿";
   document.getElementById("jobSubmitButton").innerText = "🔥 この内容で新しく掲載する";
   document.getElementById("cancelEditButton").innerText = "キャンセル";
@@ -357,6 +411,8 @@ function cancelJobEdit() {
   document.getElementById("jobTitle").value = "";
   document.getElementById("jobWorkCategory").value = "";
   document.getElementById("jobWorkDate").value = "";
+  setCheckedValues("jobPaymentMethod", ["cash_on_site"]);
+  document.getElementById("jobWorkPrefecture").value = "";
   setCheckedValues("jobWorkPreference", []);
   resetJobImages();
 
@@ -367,7 +423,6 @@ function cancelJobEdit() {
     "jobLocationPrefectureOptions",
     "jobLocationPrefecture"
   );
-  document.getElementById("jobSalary").value = "";
   document.getElementById("jobStartTime").value = "";
   document.getElementById("jobEndTime").value = "";
   document.getElementById("jobBreakMinutes").value = "";
@@ -386,66 +441,13 @@ function cancelJobEdit() {
   document.getElementById("jobExperienceRequirementDetails").value = "";
   document.getElementById("jobDuties").value = "";
   document.getElementById("jobCapacity").value = "1";
-  setJobDurationControl(false);
   document.getElementById("jobLocationLegacyNotice").classList.add("hidden");
   document.querySelectorAll('input[name="jobTag"]').forEach(cb => cb.checked = false);
   document.getElementById("jobFormHeading").innerText = "地域のお手伝いを募集";
   document.getElementById("jobSubmitButton").innerText = "審査に出す";
-  document.getElementById("jobAdvancedDetails").open = false;
+  document.getElementById("jobAdvancedDetails").open = true;
   document.getElementById("jobLocationPreferences").open = false;
   if (dashboardOpen) showEmployerDashboardView("jobs");
-}
-
-function setJobDurationControl(editing, job = null) {
-  const select = document.getElementById("jobDurationDays");
-  const keepOption = select.querySelector('option[value="keep"]');
-  keepOption.hidden = !editing;
-  keepOption.disabled = !editing;
-  select.value = editing ? "keep" : String(DEFAULT_JOB_DURATION_DAYS);
-  const status = getJobExpiryStatus(job || {});
-  const note = document.getElementById("jobDurationNote");
-  note.textContent = editing && status ? `現在: ${status.text}` : "";
-  note.classList.toggle("text-red-700", Boolean(status?.warning));
-  note.classList.toggle("text-gray-500", !status?.warning);
-}
-
-const MAX_JOB_LISTING_DAYS_AHEAD = 30;
-
-async function extendJob(id, days = null) {
-  const job = cachedJobs.find(item => item.id === id);
-  if (!currentUser || accountType !== "employer" || !job || job.owner_id !== currentUser.id) return;
-  const select = document.getElementById(`extendDays-${id}`);
-  days = days ?? (Number(select?.value) || DEFAULT_JOB_DURATION_DAYS);
-  if (!JOB_DURATION_OPTIONS.includes(days)) {
-    alert("掲載期間は7日・14日・30日から選択してください。");
-    return;
-  }
-
-  // 期限が残っていれば残り日数に加算し、切れていれば今日から数える
-  const currentExpiry = Date.parse(job.expires_at || "");
-  const base = Number.isFinite(currentExpiry) && currentExpiry > Date.now() ? currentExpiry : Date.now();
-  const maxExpiry = Date.now() + MAX_JOB_LISTING_DAYS_AHEAD * 86400000;
-  const newExpiry = Math.min(base + days * 86400000, maxExpiry);
-  if (newExpiry <= base) {
-    alert(`掲載期限は今日から最大${MAX_JOB_LISTING_DAYS_AHEAD}日先までです。これ以上は延長できません。`);
-    return;
-  }
-  const newExpiryText = new Date(newExpiry).toLocaleDateString("ja-JP");
-  const capped = base + days * 86400000 > maxExpiry ? `（上限の${MAX_JOB_LISTING_DAYS_AHEAD}日先までに調整されます）` : "";
-  if (!confirm(`「${job.title}」の掲載を${days}日延長し、${newExpiryText}までにしますか？${capped}`)) return;
-
-  const { error } = await supabaseClient
-    .from('published_jobs')
-    .update({ expires_at: new Date(newExpiry).toISOString() })
-    .eq('id', id)
-    .eq('owner_id', currentUser.id);
-
-  if (error) {
-    alert(`掲載の延長に失敗しました: ${error.message}`);
-    return;
-  }
-
-  await fetchJobs();
 }
 
 async function toggleJobClosed(id) {

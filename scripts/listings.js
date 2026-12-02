@@ -20,7 +20,7 @@ function jobMatchesKeyword(job, keyword) {
     job.overtime_details,
     job.allowance_details,
     getWorkCategoryLabel(job.category),
-    getPaymentMethodLabel(job.payment_method),
+    getPaymentMethodLabel(job.payment_method, job.payment_methods),
     payTypeLabels[getJobPayType(job)],
     ...getWorkPreferenceLabels(job.work_preferences),
     ...getNormalizedJobTags(job.tags),
@@ -485,7 +485,8 @@ function openModal(id) {
   if (selectedJob.work_date) {
     workConditions.push(`<p><span class="font-bold">作業日:</span> ${escapeHtml(formatWorkDate(selectedJob.work_date))}</p>`);
   }
-  workConditions.push(`<p><span class="font-bold">支払い方法:</span> ${escapeHtml(getPaymentMethodLabel(selectedJob.payment_method))}</p>`);
+  workConditions.push(`<p><span class="font-bold">支払い方法:</span> ${escapeHtml(getPaymentMethodLabel(selectedJob.payment_method, selectedJob.payment_methods))}</p>`);
+  workConditions.push(`<p>支払日・方法・手数料を作業前に確認してください。サイトは支払いを仲介・保証しません。PayPay給与受取には法令上の手続きと本人の同意が必要です。未払いなどの問題は運営へご相談ください。</p>`);
   const startTime = selectedJob.start_time ? String(selectedJob.start_time).slice(0, 5) : "";
   const endTime = selectedJob.end_time ? String(selectedJob.end_time).slice(0, 5) : "";
   if (startTime || endTime) {
@@ -608,7 +609,7 @@ function formatJobSalary(job) {
   const maximum = Number(job.pay_amount_max) || 0;
   if (payType && (minimum > 0 || maximum > 0)) {
     const range = minimum > 0
-      ? `${minimum.toLocaleString()}円${maximum > 0 ? `〜${maximum.toLocaleString()}円` : "〜"}`
+      ? `${minimum.toLocaleString()}円${maximum > 0 ? `〜${maximum.toLocaleString()}円` : ""}`
       : `〜${maximum.toLocaleString()}円`;
     return `${payTypeLabels[payType]} ${range}`;
   }

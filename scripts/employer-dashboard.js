@@ -19,7 +19,7 @@ function renderEmployerDashboard() {
 
   const expiringJobs = ownedJobs.filter(job => !job.is_closed && getJobExpiryStatus(job)?.warning);
   const expiryBanner = expiringJobs.length
-    ? `<p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">⚠️ 掲載期限が近い、または切れたお仕事が${expiringJobs.length}件あります。必要なら掲載を延長できます。</p>`
+    ? `<p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">⚠️ 掲載終了が近い、または終了したお仕事が${expiringJobs.length}件あります。</p>`
     : "";
 
   container.innerHTML = expiryBanner + (ownedJobs.length
@@ -40,7 +40,7 @@ function renderEmployerDashboard() {
                   <span class="px-2 py-0.5 rounded-full bg-gray-50 border border-gray-100 text-[10px] font-bold text-gray-500">📍 ${escapeHtml(String(job.location || "未設定"))}</span>
                   <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 text-[10px] font-bold">${escapeHtml(getWorkCategoryLabel(job.category))}</span>
                   ${job.work_date ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
-                  <span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 text-[10px] font-bold">支払い: ${escapeHtml(getPaymentMethodLabel(job.payment_method))}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 text-[10px] font-bold">支払い: ${escapeHtml(getPaymentMethodLabel(job.payment_method, job.payment_methods))}</span>
                   <span class="px-2 py-0.5 rounded-full ${isJobClosed(job) ? "bg-gray-100 text-gray-400" : "bg-emerald-50 text-emerald-600"} text-[10px] font-bold border border-current/10 uppercase">${isJobClosed(job) ? "募集終了" : "募集中"}</span>
                   ${job.moderation_status === "pending" ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">運営の審査待ち</span>' : ""}
                   ${job.moderation_status === "rejected" ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">審査で非公開</span>' : ""}
@@ -59,12 +59,6 @@ function renderEmployerDashboard() {
               <div class="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
                 <button type="button" onclick="editJob(${job.id})" class="min-h-10 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">編集</button>
                 ${!PILOT_MODE ? `<button type="button" onclick="duplicateJob(${job.id})" class="min-h-10 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">複製</button>` : ""}
-                <div class="flex items-center gap-1">
-                  <select id="extendDays-${job.id}" aria-label="延長する日数" class="min-h-10 rounded-lg border border-gray-200 bg-white px-2 text-xs font-bold text-gray-700">
-                    ${[7, 14, 30].map(days => `<option value="${days}"${days === 14 ? " selected" : ""}>+${days}日</option>`).join("")}
-                  </select>
-                  <button type="button" onclick="extendJob(${job.id})" class="min-h-10 rounded-lg ${getJobExpiryStatus(job)?.warning ? "bg-red-600 text-white hover:bg-red-700" : "bg-blue-50 text-blue-700 hover:bg-blue-100"} px-3 py-2 text-xs font-bold transition-colors">掲載を延長</button>
-                </div>
                 <button type="button" onclick="toggleJobClosed(${job.id})" class="min-h-10 rounded-lg bg-gray-50 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors">${job.is_closed ? "募集を再開" : "募集を終了"}</button>
               </div>
             </div>

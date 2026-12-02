@@ -4,10 +4,17 @@ import { APP_URL, json, lineRequest } from "../_shared/line.ts";
 const url = Deno.env.get("SUPABASE_URL") || "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const lineToken = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") || "";
+const lineNotificationsEnabled = Deno.env.get("LINE_APPLICATION_NOTIFICATIONS_ENABLED") === "true";
+const lineEmployerAllowlist = new Set(
+  (Deno.env.get("LINE_APPLICATION_NOTIFICATION_ALLOWLIST") || "")
+    .split(",")
+    .map(userId => userId.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 Deno.serve(async request => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
-  if (!url || !serviceKey || !lineToken) {
+  if (!url || !serviceKey) {
     console.error("LINE delivery configuration is incomplete");
     return json(503, { error: "Service not configured" });
   }
@@ -22,6 +29,24 @@ Deno.serve(async request => {
     return json(500, { error: "Could not verify authorization" });
   }
   if (!authorized) return json(401, { error: "Unauthorized" });
+  if (!lineNotificationsEnabled) {
+    const { error: disableError } = await admin.from("line_application_deliveries")
+      .update({ status: "failed", last_error: "LINE application notifications are disabled" })
+      .in("status", ["pending", "sending"]);
+    if (disableError) {
+      console.error("Could not disable queued LINE notifications:", disableError.message);
+      return json(500, { error: "Could not disable queued notifications" });
+    }
+    return json(200, { processed: 0, disabled: true });
+  }
+  if (!lineToken) {
+    console.error("LINE delivery configuration is incomplete");
+    return json(503, { error: "Service not configured" });
+  }
+  if (!lineEmployerAllowlist.size) {
+    console.error("Missing LINE_APPLICATION_NOTIFICATION_ALLOWLIST configuration");
+    return json(503, { error: "LINE recipient allowlist is not configured" });
+  }
   const { data: deliveries, error } = await admin.rpc("claim_line_application_deliveries");
   if (error) {
     console.error("LINE delivery claim failed:", error.message);
@@ -40,20 +65,25 @@ Deno.serve(async request => {
     if (!active) continue;
     let status = "pending";
     let errorMessage: string | null = null;
-    try {
-      const response = await lineRequest("/v2/bot/message/push", lineToken, {
-        to: delivery.line_user_id,
-        messages: [{ type: "text", text: `新しい応募があります。サイトのマイページで確認してください。\n${APP_URL}` }]
-      }, delivery.notification_id);
-      if (response.ok || response.status === 409) {
-        status = "sent";
-      } else {
-        errorMessage = `LINE API HTTP ${response.status}`;
-        if (response.status < 500 && response.status !== 429) status = "failed";
+    if (!lineEmployerAllowlist.has(delivery.user_id.toLowerCase())) {
+      status = "failed";
+      errorMessage = "LINE recipient is not on the notification allowlist";
+    } else {
+      try {
+        const response = await lineRequest("/v2/bot/message/push", lineToken, {
+          to: delivery.line_user_id,
+          messages: [{ type: "text", text: `新しい応募があります。サイトのマイページで確認してください。\n${APP_URL}` }]
+        }, delivery.notification_id);
+        if (response.ok || response.status === 409) {
+          status = "sent";
+        } else {
+          errorMessage = `LINE API HTTP ${response.status}`;
+          if (response.status < 500 && response.status !== 429) status = "failed";
+        }
+      } catch (requestError) {
+        console.error("LINE delivery request failed:", requestError);
+        errorMessage = "LINEへの接続に失敗しました";
       }
-    } catch (requestError) {
-      console.error("LINE delivery request failed:", requestError);
-      errorMessage = "LINEへの接続に失敗しました";
     }
     if (errorMessage) {
       failures++;

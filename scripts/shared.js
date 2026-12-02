@@ -1,5 +1,5 @@
 const PILOT_MODE = true;
-const PILOT_APPLICATION_EMAILS_ENABLED = true;
+const PILOT_APPLICATION_EMAILS_ENABLED = false;
 
 const JOB_TYPE_OPTIONS = [
   "イベントスタッフ・案内", "設営・撤去", "農作業・収穫", "飲食店・調理補助",
@@ -131,16 +131,19 @@ const WORK_CATEGORY_LABELS = Object.freeze({
 
 const PAYMENT_METHOD_LABELS = Object.freeze({
   cash_on_site: "当日現金手渡し",
-  bank_transfer: "後日振込",
-  undecided: "条件を相談"
+  bank_transfer: "銀行振込",
+  paypay_salary: "PayPay給与受取",
+  undecided: "条件を相談（旧募集）"
 });
+const PAYMENT_METHOD_KEYS = Object.freeze(["cash_on_site", "bank_transfer", "paypay_salary"]);
 
 function getWorkCategoryLabel(category) {
   return WORK_CATEGORY_LABELS[category] || WORK_CATEGORY_LABELS.other;
 }
 
-function getPaymentMethodLabel(method) {
-  return PAYMENT_METHOD_LABELS[method] || PAYMENT_METHOD_LABELS.undecided;
+function getPaymentMethodLabel(method, methods) {
+  const selected = Array.isArray(methods) && methods.length ? methods : [method];
+  return selected.map(value => PAYMENT_METHOD_LABELS[value] || "支払い方法を確認").join("・");
 }
 
 function getSuspiciousContentWarnings(value) {
@@ -558,8 +561,6 @@ function formatJobFreshness(job) {
 }
 
 const JOB_EXPIRY_WARNING_DAYS = 3;
-const JOB_DURATION_OPTIONS = [7, 14, 30];
-const DEFAULT_JOB_DURATION_DAYS = 14;
 
 function isJobExpired(job) {
   const expiresAt = Date.parse(job.expires_at || "");
@@ -571,7 +572,7 @@ function getJobExpiryStatus(job) {
   if (!Number.isFinite(expiresAt)) return null;
   const dateText = new Date(expiresAt).toLocaleDateString("ja-JP");
   if (expiresAt <= Date.now()) {
-    return { expired: true, warning: true, text: `掲載期限が切れました（${dateText}）。掲載を延長すると再び公開されます。` };
+    return { expired: true, warning: true, text: `募集は終了しました（${dateText}）。` };
   }
   const daysLeft = Math.ceil((expiresAt - Date.now()) / 86400000);
   const warning = daysLeft <= JOB_EXPIRY_WARNING_DAYS;
@@ -582,10 +583,6 @@ function getJobExpiryStatus(job) {
       ? `あと${daysLeft}日で掲載が終了します（${dateText}まで）`
       : `掲載期限: ${dateText}（あと${daysLeft}日）`
   };
-}
-
-function getJobExpiryDateFromDays(days) {
-  return new Date(Date.now() + days * 86400000).toISOString();
 }
 
 function formatApplicationStatus(status) {

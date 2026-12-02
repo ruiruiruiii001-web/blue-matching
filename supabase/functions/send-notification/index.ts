@@ -5,6 +5,13 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const resendApiKey = Deno.env.get("RESEND_API_KEY") || Deno.env.get("blue-matching Email key");
 const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
+const emailNotificationsEnabled = Deno.env.get("NOTIFICATION_EMAILS_ENABLED") === "true";
+const emailAllowlist = new Set(
+  (Deno.env.get("NOTIFICATION_EMAIL_ALLOWLIST") || "")
+    .split(",")
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean)
+);
 const appUrl = Deno.env.get("APP_URL") || "https://suki-machi.com";
 const allowedOrigins = new Set([
   "https://blue-matching-pi.vercel.app",
@@ -138,6 +145,13 @@ Deno.serve(async request => {
   if (!actorId || actorId !== userData.user.id) {
     return response(403, { error: "Not allowed to send this notification" }, corsHeaders);
   }
+  if (!emailNotificationsEnabled) {
+    return response(503, { error: "Email notifications are disabled" }, corsHeaders);
+  }
+  if (!emailAllowlist.size) {
+    console.error("Missing NOTIFICATION_EMAIL_ALLOWLIST configuration");
+    return response(503, { error: "Email recipient allowlist is not configured" }, corsHeaders);
+  }
   if (!resendApiKey || !fromEmail) {
     console.error("Missing RESEND_API_KEY or RESEND_FROM_EMAIL configuration");
     return response(503, { error: "Email delivery is not configured" }, corsHeaders);
@@ -147,6 +161,9 @@ Deno.serve(async request => {
   if (recipientError || !recipientData.user?.email) {
     console.error("Recipient email lookup failed:", recipientError?.message || "No email address");
     return response(500, { error: "Could not find recipient email" }, corsHeaders);
+  }
+  if (!emailAllowlist.has(recipientData.user.email.trim().toLowerCase())) {
+    return response(403, { error: "Recipient is not on the notification allowlist" }, corsHeaders);
   }
 
     const subjectByEvent = {
