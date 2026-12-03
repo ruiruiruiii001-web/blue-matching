@@ -2,7 +2,8 @@ BEGIN;
 
 ALTER TABLE public.published_jobs
   ADD COLUMN IF NOT EXISTS work_prefecture text,
-  ADD COLUMN IF NOT EXISTS payment_methods text[];
+  ADD COLUMN IF NOT EXISTS payment_methods text[],
+  ADD COLUMN IF NOT EXISTS desired_datetime text;
 
 UPDATE public.published_jobs
 SET payment_methods = CASE
@@ -16,9 +17,9 @@ SET expires_at = (work_date + 1)::timestamp AT TIME ZONE 'Asia/Tokyo'
 WHERE work_date >= (now() AT TIME ZONE 'Asia/Tokyo')::date
   AND expires_at > now() AND NOT coalesce(is_closed, false);
 
-GRANT SELECT (work_prefecture, payment_methods) ON public.published_jobs TO anon, authenticated;
-GRANT INSERT (work_prefecture, payment_methods) ON public.published_jobs TO authenticated;
-GRANT UPDATE (work_prefecture, payment_methods) ON public.published_jobs TO authenticated;
+GRANT SELECT (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO anon, authenticated;
+GRANT INSERT (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO authenticated;
+GRANT UPDATE (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO authenticated;
 
 CREATE TABLE IF NOT EXISTS public.spot_minimum_wages (
   prefecture text NOT NULL,
@@ -73,12 +74,8 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp AS $$
 DECLARE
   minimum_yen integer;
-  work_minutes numeric;
   required_yen numeric;
 BEGIN
-  IF p_category IN ('neighborhood_help', 'other') THEN
-    RETURN jsonb_build_object('valid', true, 'minimum_wage_exempt', true);
-  END IF;
   IF p_work_date IS NULL OR p_work_date < DATE '2026-11-11'
      OR p_work_date > DATE '2027-09-30' THEN
     RETURN jsonb_build_object('valid', false, 'message', '登録済みの最低賃金データの対象期間外です。運営にお問い合わせください。');
@@ -91,20 +88,18 @@ BEGIN
   END IF;
   IF p_pay_type IS NULL OR p_pay_type NOT IN ('hourly', 'daily')
      OR p_pay_amount IS NULL OR p_pay_amount <= 0 OR p_pay_amount > 100000000
-     OR p_pay_amount <> trunc(p_pay_amount)
-     OR p_start_time IS NULL OR p_end_time IS NULL OR p_start_time = p_end_time
-     OR p_break_minutes IS NULL OR p_break_minutes < 0 OR p_break_minutes > 1440 THEN
-    RETURN jsonb_build_object('valid', false, 'message', '給与、開始・終了時間、休憩時間を正しく入力してください。');
+     OR p_pay_amount <> trunc(p_pay_amount) THEN
+    RETURN jsonb_build_object('valid', false, 'message', '報酬額と単位を正しく入力してください。');
   END IF;
-  work_minutes := mod(extract(epoch FROM (p_end_time - p_start_time))::numeric + 86400, 86400) / 60 - p_break_minutes;
-  IF work_minutes <= 0 THEN
-    RETURN jsonb_build_object('valid', false, 'message', '休憩時間は勤務時間より短くしてください。');
-  END IF;
-  required_yen := CASE WHEN p_pay_type = 'hourly' THEN minimum_yen
-    ELSE ceil(minimum_yen * work_minutes / 60) END;
+  required_yen := minimum_yen;
   IF p_pay_amount < required_yen THEN
-    RETURN jsonb_build_object('valid', false, 'message',
-      format('地域別最低賃金（時給%s円）を満たすには下限金額を%s円以上にしてください。', minimum_yen, required_yen));
+    RETURN jsonb_build_object(
+      'valid', true,
+      'below_minimum_wage', true,
+      'minimum_hourly_yen', minimum_yen,
+      'required_yen', required_yen,
+      'message', format('※時間を指定して指示を出す働き方の場合は、最低賃金（%s円）以上にする必要があります', minimum_yen)
+    );
   END IF;
   RETURN jsonb_build_object('valid', true, 'minimum_hourly_yen', minimum_yen, 'required_yen', required_yen);
 END;
@@ -131,6 +126,10 @@ BEGIN
   END IF;
   IF NEW.work_date IS NULL OR NEW.work_date < (now() AT TIME ZONE 'Asia/Tokyo')::date THEN
     RAISE EXCEPTION '作業日は今日以降の日付を選択してください。' USING ERRCODE = '22023';
+  END IF;
+  IF nullif(btrim(NEW.desired_datetime), '') IS NULL
+     OR char_length(NEW.desired_datetime) > 200 THEN
+    RAISE EXCEPTION '希望日時を200文字以内で入力してください。' USING ERRCODE = '22023';
   END IF;
   IF NEW.payment_methods IS NULL OR cardinality(NEW.payment_methods) = 0
      OR array_position(NEW.payment_methods, NULL) IS NOT NULL
@@ -159,8 +158,8 @@ BEGIN
     WHEN NEW.pay_type = 'hourly' THEN '時給 ' ||
       to_char(NEW.pay_amount, 'FM999,999,999') || '円' ||
       CASE WHEN NEW.pay_amount_max IS NULL THEN '' ELSE '〜' || to_char(NEW.pay_amount_max, 'FM999,999,999') || '円' END
-    WHEN NEW.pay_type = 'daily' THEN '日給 ' ||
-      to_char(NEW.pay_amount, 'FM999,999,999') || '円' ||
+    WHEN NEW.pay_type = 'daily' THEN '1回あたり ' ||
+      to_char(NEW.pay_amount, 'FM999,999,999') || '円（完了払い）' ||
       CASE WHEN NEW.pay_amount_max IS NULL THEN '' ELSE '〜' || to_char(NEW.pay_amount_max, 'FM999,999,999') || '円' END
     ELSE '報酬は相談'
   END;

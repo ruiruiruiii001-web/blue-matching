@@ -3,7 +3,7 @@ let legacySavedWorkDateFilter = "";
 
 function jobMatchesKeyword(job, keyword) {
   if (!keyword) return true;
-  const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
+  const payTypeLabels = { hourly: "時給", daily: "1回あたり（完了払い）", monthly: "月給" };
   const fields = [
     job.title,
     job.location,
@@ -482,8 +482,8 @@ function openModal(id) {
   document.getElementById("modalDuties").innerText = selectedJob.duties || "特記事項なし";
   const workConditions = [];
   workConditions.push(`<p><span class="font-bold">作業カテゴリ:</span> ${escapeHtml(getWorkCategoryLabel(selectedJob.category))}</p>`);
-  if (selectedJob.work_date) {
-    workConditions.push(`<p><span class="font-bold">作業日:</span> ${escapeHtml(formatWorkDate(selectedJob.work_date))}</p>`);
+  if (selectedJob.desired_datetime || selectedJob.work_date) {
+    workConditions.push(`<p><span class="font-bold">希望日時:</span> ${escapeHtml(selectedJob.desired_datetime || formatWorkDate(selectedJob.work_date))}</p>`);
   }
   workConditions.push(`<p><span class="font-bold">支払い方法:</span> ${escapeHtml(getPaymentMethodLabel(selectedJob.payment_method, selectedJob.payment_methods))}</p>`);
   workConditions.push(`<p>支払日・方法・手数料を作業前に確認してください。サイトは支払いを仲介・保証しません。PayPay給与受取には法令上の手続きと本人の同意が必要です。未払いなどの問題は運営へご相談ください。</p>`);

@@ -298,7 +298,7 @@
             <input type="text" id="jobTitle" maxlength="80" required placeholder="例: イベント受付、野菜の収穫、店舗の清掃" class="w-full border rounded px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
 
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="hidden grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="block text-sm font-medium">作業カテゴリ <span class="text-red-500">*</span>
               <select id="jobWorkCategory" required class="mt-1 w-full rounded border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500">
                 <option value="">選択してください</option>
@@ -316,7 +316,7 @@
             </label>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="hidden grid-cols-2 gap-3">
             <label class="block text-sm font-medium">開始時間 <span class="text-red-500">*</span>
               <input id="jobStartTime" type="time" aria-label="開始時間" class="mt-1 h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
             </label>
@@ -351,7 +351,7 @@
             <span class="mt-1 block text-xs font-normal text-gray-600">最低賃金の確認に使います。上記の勤務地と一致させてください。複数の都道府県で働く場合は募集を分けてください。</span>
           </label>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="hidden grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium mb-1">募集人数</label>
               <select id="jobCapacity" class="w-full border rounded px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
@@ -364,7 +364,7 @@
             </div>
           </div>
 
-          <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div class="hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
             <fieldset>
               <legend class="font-bold">報酬の支払い方法（複数選択可）</legend>
               <label class="mt-2 block"><input type="checkbox" name="jobPaymentMethod" value="cash_on_site"> 当日現金手渡し</label>
@@ -377,16 +377,37 @@
 
           <div>
             <div class="mb-1 flex items-center justify-between gap-2">
-              <label for="jobDuties" class="block text-sm font-medium">作業内容・補足</label>
+              <label for="jobDuties" class="block text-sm font-medium">依頼内容・条件 <span class="text-red-500">*</span></label>
               <button type="button" onclick="generateAIDuties()" class="rounded bg-blue-50 px-2 py-1 text-xs font-bold text-blue-600 hover:text-blue-800">✨ AIで作成</button>
             </div>
-            <textarea id="jobDuties" rows="2" maxlength="2000" placeholder="例: 資材の運び出しを手伝ってください。作業内容、集合場所、持ち物などを記入。" class="w-full border rounded px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            <textarea id="jobDuties" rows="5" maxlength="2000" required placeholder="例: 庭の草むしりをお願いします。軍手と動きやすい服をご持参ください。集合場所は町田市内で個別にご案内します。" class="w-full border rounded px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
             <p id="aiStatus" class="hidden text-[10px] text-blue-500 mt-1 animate-pulse font-medium"></p>
           </div>
 
-          <p class="text-xs text-gray-600">募集は作業日の終了時（日本時間）に自動終了します。掲載者はいつでも手動で終了できます。審査完了前には公開されません。</p>
+          <label class="block text-sm font-medium">希望日時 <span class="text-red-500">*</span>
+            <input id="jobDesiredDatetime" type="text" maxlength="200" required placeholder="例: 12月15日 10:00〜12:00／今週の土日で応相談" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
+          </label>
 
-          <details id="jobAdvancedDetails" open class="rounded-xl border border-blue-100 bg-white">
+          <div>
+            <label class="block text-sm font-medium">報酬額 <span class="text-red-500">*</span></label>
+            <div class="mt-1 grid grid-cols-2 gap-2">
+              <input id="jobSimplePayAmount" type="number" min="1" max="100000000" step="1" required aria-label="報酬額" placeholder="例: 3000" class="w-full rounded border px-3 py-2.5 text-sm">
+              <select id="jobSimplePayType" required aria-label="報酬単位" class="w-full rounded border px-3 py-2.5 text-sm">
+                <option value="completion">1回あたり（完了払い）</option>
+                <option value="hourly">時給</option>
+              </select>
+            </div>
+            <p id="jobMinimumWageNotice" role="alert" class="mt-2 hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-bold leading-relaxed text-amber-900"></p>
+          </div>
+
+          <label class="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm leading-relaxed">
+            <input id="jobTermsConsent" type="checkbox" required class="mt-1 h-4 w-4 shrink-0">
+            <span>最低賃金法や規約に違反する内容ではなく、報酬の支払いやトラブルは当事者間で解決することに同意します <span class="text-red-500">*</span></span>
+          </label>
+
+          <p class="text-xs text-gray-600">投稿内容は運営の確認後に公開されます。サイトは支払いを仲介・保証しません。番地・建物名・電話番号・メールアドレスは入力しないでください。</p>
+
+          <details id="jobAdvancedDetails" hidden open class="rounded-xl border border-blue-100 bg-white">
             <summary class="cursor-pointer rounded-xl px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-50">給与・勤務条件など</summary>
             <div class="space-y-4 border-t border-blue-100 p-4">
               <p id="jobLaborHelpNotice" class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">アルバイト等の仕事では、勤務時間、休憩、時給または日給を入力してください。最低賃金を満たす必要があります。</p>

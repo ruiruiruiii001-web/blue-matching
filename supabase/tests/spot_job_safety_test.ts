@@ -39,32 +39,27 @@ Deno.test("spot safety migration validates wage boundaries and preserves legacy 
     await db.exec(`
       INSERT INTO public.published_jobs
         (id,title,location,payment_method,payment_methods,work_date,work_prefecture,
-         pay_type,pay_amount,start_time,end_time,break_minutes)
+         desired_datetime,pay_type,pay_amount,start_time,end_time,break_minutes)
       VALUES (2,'new','東京都 町田市','cash_on_site',ARRAY['cash_on_site','paypay_salary'],
-              '2027-01-01','東京都','daily',10240,'09:00','18:00',60);
+              '2027-01-01','東京都','1月1日 9:00〜18:00','daily',10240,'09:00','18:00',60);
       INSERT INTO public.published_jobs
         (id,title,location,payment_method,payment_methods,work_date,work_prefecture,
-         category,pay_type,pay_amount,start_time,end_time,break_minutes)
+         category,desired_datetime,pay_type,pay_amount,start_time,end_time,break_minutes)
       VALUES (4,'personal help','東京都 町田市','cash_on_site',ARRAY['cash_on_site'],
-              '2027-01-01','東京都','neighborhood_help',NULL,NULL,NULL,NULL,NULL);
+              '2027-01-01','東京都','neighborhood_help','応相談','daily',1000,NULL,NULL,NULL);
     `);
     const { rows } = await db.query<{ expiry: string; salary: string; payment_methods: string[] }>(
       `SELECT to_char(expires_at AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD HH24:MI:SS') AS expiry,salary,payment_methods
        FROM public.published_jobs WHERE id=2`
     );
-    if (rows[0].expiry !== "2027-01-02 00:00:00" || rows[0].salary !== "日給 10,240円" ||
+    if (rows[0].expiry !== "2027-01-02 00:00:00" || rows[0].salary !== "1回あたり 10,240円（完了払い）" ||
         rows[0].payment_methods.length !== 2) throw new Error("Spot job data mismatch");
     const wageCount = await db.query<{ count: number }>(
       "SELECT count(DISTINCT prefecture)::integer AS count FROM public.spot_minimum_wages"
     );
     if (wageCount.rows[0].count !== 47) throw new Error("Missing prefecture wage data");
     let rejected = false;
-    try {
-      await db.exec("UPDATE public.published_jobs SET pay_amount=10239 WHERE id=2");
-    } catch {
-      rejected = true;
-    }
-    if (!rejected) throw new Error("Below-minimum update was accepted");
+    await db.exec("UPDATE public.published_jobs SET pay_amount=10239 WHERE id=2");
     await db.exec("SET ROLE authenticated; INSERT INTO public.job_applications VALUES ('2')");
     rejected = false;
     try {
