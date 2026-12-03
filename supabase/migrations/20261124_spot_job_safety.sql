@@ -3,7 +3,8 @@ BEGIN;
 ALTER TABLE public.published_jobs
   ADD COLUMN IF NOT EXISTS work_prefecture text,
   ADD COLUMN IF NOT EXISTS payment_methods text[],
-  ADD COLUMN IF NOT EXISTS desired_datetime text;
+  ADD COLUMN IF NOT EXISTS desired_datetime text,
+  ADD COLUMN IF NOT EXISTS reward_unit text CHECK (reward_unit IS NULL OR reward_unit IN ('completion', 'hourly', 'daily'));
 
 UPDATE public.published_jobs
 SET payment_methods = CASE
@@ -17,9 +18,9 @@ SET expires_at = (work_date + 1)::timestamp AT TIME ZONE 'Asia/Tokyo'
 WHERE work_date >= (now() AT TIME ZONE 'Asia/Tokyo')::date
   AND expires_at > now() AND NOT coalesce(is_closed, false);
 
-GRANT SELECT (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO anon, authenticated;
-GRANT INSERT (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO authenticated;
-GRANT UPDATE (work_prefecture, payment_methods, desired_datetime) ON public.published_jobs TO authenticated;
+GRANT SELECT (work_prefecture, payment_methods, desired_datetime, reward_unit) ON public.published_jobs TO anon, authenticated;
+GRANT INSERT (work_prefecture, payment_methods, desired_datetime, reward_unit) ON public.published_jobs TO authenticated;
+GRANT UPDATE (work_prefecture, payment_methods, desired_datetime, reward_unit) ON public.published_jobs TO authenticated;
 
 CREATE TABLE IF NOT EXISTS public.spot_minimum_wages (
   prefecture text NOT NULL,
@@ -158,8 +159,11 @@ BEGIN
     WHEN NEW.pay_type = 'hourly' THEN '時給 ' ||
       to_char(NEW.pay_amount, 'FM999,999,999') || '円' ||
       CASE WHEN NEW.pay_amount_max IS NULL THEN '' ELSE '〜' || to_char(NEW.pay_amount_max, 'FM999,999,999') || '円' END
-    WHEN NEW.pay_type = 'daily' THEN '1回あたり ' ||
-      to_char(NEW.pay_amount, 'FM999,999,999') || '円（完了払い）' ||
+    WHEN NEW.pay_type = 'daily' THEN CASE
+        WHEN NEW.reward_unit = 'completion' THEN '1回あたり（完了払い） '
+        ELSE '日給 '
+      END ||
+      to_char(NEW.pay_amount, 'FM999,999,999') || '円' ||
       CASE WHEN NEW.pay_amount_max IS NULL THEN '' ELSE '〜' || to_char(NEW.pay_amount_max, 'FM999,999,999') || '円' END
     ELSE '報酬は相談'
   END;

@@ -603,7 +603,11 @@ async function copyJobLink() {
 }
 
 function formatJobSalary(job) {
-  const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
+  const rewardUnitLabels = {
+    completion: "1回あたり（完了払い）",
+    hourly: "時給",
+    daily: "日給"
+  };
   const payType = getJobPayType(job);
   const minimum = Number(job.pay_amount) || 0;
   const maximum = Number(job.pay_amount_max) || 0;
@@ -611,7 +615,7 @@ function formatJobSalary(job) {
     const range = minimum > 0
       ? `${minimum.toLocaleString()}円${maximum > 0 ? `〜${maximum.toLocaleString()}円` : ""}`
       : `〜${maximum.toLocaleString()}円`;
-    return `${payTypeLabels[payType]} ${range}`;
+    return `${rewardUnitLabels[job.reward_unit] || (payType === "hourly" ? "時給" : "日給")} ${range}`;
   }
   return job.salary || "給与応相談";
 }

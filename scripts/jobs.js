@@ -10,7 +10,25 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("jobSimplePayType").addEventListener("change", updateMinimumWageNotice);
   document.getElementById("jobDesiredDatetime").addEventListener("input", updateMinimumWageNotice);
   prefecture.addEventListener("change", updateMinimumWageNotice);
+  document.addEventListener("change", event => {
+    if (event.target.matches('input[name="jobLocationPrefecture"]')) {
+      updateJobWorkPrefecture();
+    }
+  });
+  document.getElementById("jobLocation").addEventListener("input", updateJobWorkPrefecture);
 });
+
+function getJobLocationPrefectures() {
+  const location = getLocationPreferencesFromForm("jobLocationPrefecture", "jobLocation");
+  return PREFECTURES.filter(prefecture => location.includes(prefecture));
+}
+
+function updateJobWorkPrefecture() {
+  const prefectures = getJobLocationPrefectures();
+  document.getElementById("jobWorkPrefecture").value =
+    prefectures.length === 1 ? prefectures[0] : "";
+  updateMinimumWageNotice();
+}
 
 function getJapanDateString(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -41,7 +59,9 @@ function getJobExpiryDate(desiredDatetime) {
 async function updateMinimumWageNotice() {
   const notice = document.getElementById("jobMinimumWageNotice");
   const amount = Number(document.getElementById("jobSimplePayAmount").value);
-  const prefecture = document.getElementById("jobWorkPrefecture").value;
+  const prefectures = getJobLocationPrefectures();
+  const prefecture = prefectures.length === 1 ? prefectures[0] : "";
+  document.getElementById("jobWorkPrefecture").value = prefecture;
   const payType = document.getElementById("jobSimplePayType").value === "hourly" ? "hourly" : "daily";
   if (!Number.isInteger(amount) || amount <= 0 || !PREFECTURES.includes(prefecture)) {
     notice.classList.add("hidden");
@@ -68,7 +88,7 @@ async function updateMinimumWageNotice() {
 }
 
 async function fetchJobs() {
-  const jobColumns = 'id, title, location, salary, duties, desired_datetime, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, work_prefecture, payment_method, payment_methods, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
+  const jobColumns = 'id, title, location, salary, duties, desired_datetime, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, reward_unit, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, work_prefecture, payment_method, payment_methods, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
   const legacyJobColumns = jobColumns.replace(", image_urls", "");
   const pageSize = 1000;
   const loadPages = async columns => {
@@ -146,8 +166,9 @@ async function publishJob() {
   const desiredDatetime = document.getElementById("jobDesiredDatetime").value.trim();
   const workDate = getJobExpiryDate(desiredDatetime);
   const paymentMethods = ["cash_on_site"];
-  const workPrefecture = document.getElementById("jobWorkPrefecture").value;
   const location = getLocationPreferencesFromForm("jobLocationPrefecture", "jobLocation").trim();
+  const workPrefectures = getJobLocationPrefectures();
+  const workPrefecture = workPrefectures.length === 1 ? workPrefectures[0] : "";
   const duties = document.getElementById("jobDuties").value.trim();
   const capacity = 1;
   const simplePayType = document.getElementById("jobSimplePayType").value;
@@ -173,11 +194,11 @@ async function publishJob() {
   }
 
   if (!PREFECTURES.includes(workPrefecture)) {
-    alert("実際の作業場所の都道府県を選択してください。");
+    alert("作業場所は1つの都道府県内で選択してください。都道府県をまたぐ場合は募集を分けてください。");
     return;
   }
 
-  if (!["completion", "hourly"].includes(simplePayType) ||
+  if (!["completion", "hourly", "daily"].includes(simplePayType) ||
       !Number.isInteger(payAmount) || payAmount <= 0 || payAmount > 100000000) {
     alert("報酬額を1〜100,000,000円の整数で入力してください。");
     return;
@@ -220,7 +241,12 @@ async function publishJob() {
     return;
   }
 
-  const salary = `${payType === "hourly" ? "時給" : "1回あたり"} ${payAmount.toLocaleString("ja-JP")}円${payType === "daily" ? "（完了払い）" : ""}`;
+  const rewardUnitLabel = {
+    completion: "1回あたり（完了払い）",
+    hourly: "時給",
+    daily: "日給"
+  }[simplePayType];
+  const salary = `${rewardUnitLabel} ${payAmount.toLocaleString("ja-JP")}円`;
   let uploadedImages;
   try {
     uploadedImages = jobImagesSchemaReady
@@ -243,6 +269,7 @@ async function publishJob() {
     payment_method: paymentMethods[0],
     payment_methods: paymentMethods,
     pay_type: payType,
+    reward_unit: simplePayType,
     pay_amount: payAmount,
     pay_amount_max: null,
     start_time: startTime,
@@ -332,6 +359,7 @@ function editJob(id) {
     "jobLocationPrefectureOptions",
     "jobLocationPrefecture"
   );
+  updateJobWorkPrefecture();
   document.getElementById("jobStartTime").value = job.start_time || "";
   document.getElementById("jobEndTime").value = job.end_time || "";
   document.getElementById("jobBreakMinutes").value = job.break_minutes ?? "";
@@ -348,7 +376,10 @@ function editJob(id) {
   const payAmount = getJobPayAmount(job);
   document.getElementById("jobPayAmount").value = payAmount > 0 ? String(payAmount) : "";
   document.getElementById("jobSimplePayAmount").value = payAmount > 0 ? String(payAmount) : "";
-  document.getElementById("jobSimplePayType").value = payType === "hourly" ? "hourly" : "completion";
+  document.getElementById("jobSimplePayType").value =
+    ["completion", "hourly", "daily"].includes(job.reward_unit)
+      ? job.reward_unit
+      : payType === "hourly" ? "hourly" : "daily";
   document.getElementById("jobTermsConsent").checked = false;
   document.getElementById("jobPayAmountMax").value = job.pay_amount_max ?? "";
   document.getElementById("jobPayConditionDetails").value = job.pay_condition_details || "";
