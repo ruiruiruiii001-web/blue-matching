@@ -8,13 +8,55 @@ document.addEventListener("DOMContentLoaded", () => {
   setCheckedValues("jobPaymentMethod", ["cash_on_site"]);
   document.getElementById("jobSimplePayAmount").addEventListener("input", updateMinimumWageNotice);
   document.getElementById("jobSimplePayType").addEventListener("change", updateMinimumWageNotice);
-  document.getElementById("jobDesiredDatetime").addEventListener("input", updateMinimumWageNotice);
+  ["jobDesiredDateMode", "jobDesiredDate", "jobDesiredStartTime", "jobDesiredEndTime"]
+    .forEach(id => document.getElementById(id).addEventListener("change", () => {
+      updateDesiredDatetimeFields();
+      updateMinimumWageNotice();
+    }));
+  document.getElementById("jobDesiredDate").min = getJapanDateString();
+  document.getElementById("jobDesiredDate").max = "2027-09-30";
+  updateDesiredDatetimeFields();
   prefecture.addEventListener("change", updateMinimumWageNotice);
   document.addEventListener("change", event => {
     if (event.target.matches('input[name="jobLocationPrefecture"]')) {
       updateJobWorkPrefecture();
     }
   });
+
+  function updateDesiredDatetimeFields() {
+    const consultation = document.getElementById("jobDesiredDateMode").value === "consultation";
+    document.getElementById("jobSpecificDatetimeFields").hidden = consultation;
+    ["jobDesiredDate", "jobDesiredStartTime", "jobDesiredEndTime"].forEach(id => {
+      document.getElementById(id).disabled = consultation;
+      document.getElementById(id).required = !consultation;
+    });
+    document.getElementById("jobDesiredDatetime").value = getDesiredDatetimeValue();
+  }
+
+  function getDesiredDatetimeValue() {
+    if (document.getElementById("jobDesiredDateMode").value === "consultation") return "日時は応相談";
+    const date = document.getElementById("jobDesiredDate").value;
+    const start = document.getElementById("jobDesiredStartTime").value;
+    const end = document.getElementById("jobDesiredEndTime").value;
+    if (!date || !start || !end) return "";
+    const [year, month, day] = date.split("-");
+    return `${year}年${month}月${day}日 ${start}〜${end}`;
+  }
+
+  function setDesiredDatetimeValue(value) {
+    const text = String(value || "");
+    const dateMatch = text.match(/(20\d{2})年(\d{1,2})月(\d{1,2})日/) ||
+      text.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
+    const timeMatch = text.match(/(\d{2}:\d{2})\s*[〜~-]\s*(\d{2}:\d{2})/);
+    const specific = Boolean(dateMatch && timeMatch);
+    document.getElementById("jobDesiredDateMode").value = specific ? "specific" : "consultation";
+    document.getElementById("jobDesiredDate").value = specific
+      ? `${dateMatch[1]}-${dateMatch[2].padStart(2, "0")}-${dateMatch[3].padStart(2, "0")}`
+      : "";
+    document.getElementById("jobDesiredStartTime").value = specific ? timeMatch[1] : "";
+    document.getElementById("jobDesiredEndTime").value = specific ? timeMatch[2] : "";
+    updateDesiredDatetimeFields();
+  }
   document.getElementById("jobLocation").addEventListener("input", updateJobWorkPrefecture);
 });
 
@@ -163,6 +205,7 @@ async function publishJob() {
 
   const title = document.getElementById("jobTitle").value.trim();
   const workCategory = "other";
+  updateDesiredDatetimeFields();
   const desiredDatetime = document.getElementById("jobDesiredDatetime").value.trim();
   const workDate = getJobExpiryDate(desiredDatetime);
   const paymentMethods = ["cash_on_site"];
@@ -190,6 +233,11 @@ async function publishJob() {
   }
   if (!desiredDatetime) {
     alert("希望日時は必須項目です。");
+    return;
+  }
+  if (document.getElementById("jobDesiredDateMode").value === "specific" &&
+      document.getElementById("jobDesiredStartTime").value === document.getElementById("jobDesiredEndTime").value) {
+    alert("開始時刻と終了時刻を正しく選択してください。");
     return;
   }
 
@@ -343,8 +391,8 @@ function editJob(id) {
   editingJobId = id;
   document.getElementById("jobTitle").value = job.title || "";
   document.getElementById("jobWorkCategory").value = job.category || "other";
-  document.getElementById("jobDesiredDatetime").value = job.desired_datetime ||
-    (job.work_date ? formatWorkDate(job.work_date) : "");
+  setDesiredDatetimeValue(job.desired_datetime ||
+    (job.work_date ? `${job.work_date} 00:00〜23:59` : ""));
   setCheckedValues("jobPaymentMethod", Array.isArray(job.payment_methods) && job.payment_methods.length
     ? job.payment_methods
     : PAYMENT_METHOD_KEYS.includes(job.payment_method) ? [job.payment_method] : []);
@@ -440,7 +488,11 @@ function cancelJobEdit() {
   document.getElementById("cancelEditButton").classList.add("hidden");
   document.getElementById("jobTitle").value = "";
   document.getElementById("jobWorkCategory").value = "";
-  document.getElementById("jobDesiredDatetime").value = "";
+  document.getElementById("jobDesiredDateMode").value = "specific";
+  document.getElementById("jobDesiredDate").value = "";
+  document.getElementById("jobDesiredStartTime").value = "";
+  document.getElementById("jobDesiredEndTime").value = "";
+  updateDesiredDatetimeFields();
   setCheckedValues("jobPaymentMethod", ["cash_on_site"]);
   document.getElementById("jobWorkPrefecture").value = "";
   setCheckedValues("jobWorkPreference", []);

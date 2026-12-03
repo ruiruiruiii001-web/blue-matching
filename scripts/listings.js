@@ -3,12 +3,13 @@ let legacySavedWorkDateFilter = "";
 
 function jobMatchesKeyword(job, keyword) {
   if (!keyword) return true;
-  const payTypeLabels = { hourly: "時給", daily: "1回あたり（完了払い）", monthly: "月給" };
+  const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
   const fields = [
     job.title,
     job.location,
     job.duties,
     job.salary,
+    job.desired_datetime,
     job.work_date,
     formatWorkDate(job.work_date),
     job.start_time,
@@ -92,7 +93,7 @@ function renderJobList(resetLimit = false) {
         (!hideApplied || !getSeekerApplication(job.id)) &&
         (!capacityFilter || getCapacityOptionValue(job.capacity) === capacityFilter) &&
         (!categoryFilter || (job.category || "other") === categoryFilter) &&
-        matchesJobWorkDate(job.work_date, workDateFilter) &&
+        matchesJobWorkDate(job, workDateFilter) &&
         (!locationFilter || jobMatchesLocationFilter(job.location, locationFilter)) &&
         (!salaryTypeFilter || getJobPayType(job) === salaryTypeFilter) &&
         (!minimumSalary || (salaryTypeFilter && getJobPayAmount(job) >= minimumSalary)) &&
@@ -302,19 +303,51 @@ function setJobWorkDateFromInput() {
   renderJobList(true);
 }
 
-function matchesJobWorkDate(workDate, filter) {
+function getJobSearchDates(job) {
+  if (!job?.desired_datetime) return job?.work_date ? [job.work_date] : [];
+  const text = String(job.desired_datetime);
+  const dates = new Set();
+  const today = new Date();
+  const todayIso = getLocalDateISO(today);
+  if (text.includes("今日")) dates.add(todayIso);
+  if (text.includes("明日")) {
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    dates.add(getLocalDateISO(tomorrow));
+  }
+  if (text.includes("今週末") || text.includes("土日")) {
+    const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    saturday.setDate(saturday.getDate() + ((6 - today.getDay() + 7) % 7));
+    dates.add(getLocalDateISO(saturday));
+    const sunday = new Date(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + 1);
+    dates.add(getLocalDateISO(sunday));
+  }
+  const isoMatch = text.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
+  const monthDayMatch = text.match(/(\d{1,2})月(\d{1,2})日/);
+  if (isoMatch) {
+    dates.add(`${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`);
+  } else if (monthDayMatch) {
+    let year = today.getFullYear();
+    let date = `${year}-${monthDayMatch[1].padStart(2, "0")}-${monthDayMatch[2].padStart(2, "0")}`;
+    if (date < todayIso) date = `${year + 1}-${monthDayMatch[1].padStart(2, "0")}-${monthDayMatch[2].padStart(2, "0")}`;
+    dates.add(date);
+  }
+  return [...dates];
+}
+
+function matchesJobWorkDate(jobOrDate, filter) {
   if (!filter || filter === "all") return true;
-  if (!workDate) return false;
-  if (filter === "today") return workDate === getLocalDateISO();
+  const dates = typeof jobOrDate === "object" ? getJobSearchDates(jobOrDate) : [jobOrDate];
+  if (!dates.length) return false;
+  if (filter === "today") return dates.includes(getLocalDateISO());
   if (filter === "weekend") {
     const today = new Date();
-    if (today.getDay() === 0) return workDate === getLocalDateISO();
+    if (today.getDay() === 0) return dates.includes(getLocalDateISO());
     const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     saturday.setDate(saturday.getDate() + ((6 - today.getDay() + 7) % 7));
     const sunday = new Date(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + 1);
-    return workDate === getLocalDateISO(saturday) || workDate === getLocalDateISO(sunday);
+    return dates.includes(getLocalDateISO(saturday)) || dates.includes(getLocalDateISO(sunday));
   }
-  return workDate === filter;
+  return dates.includes(filter);
 }
 
 function toggleQuickJobTag(tag) {

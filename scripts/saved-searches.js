@@ -55,11 +55,12 @@ function jobMatchesSavedFilters(job, filters) {
       (job.location || "").toLowerCase().includes(keyword) ||
       getWorkCategoryLabel(job.category).toLocaleLowerCase().includes(keyword) ||
       String(job.work_date || "").includes(keyword) ||
+      String(job.desired_datetime || "").toLocaleLowerCase().includes(keyword) ||
       getWorkPreferenceLabels(job.work_preferences).some(value => value.toLocaleLowerCase().includes(keyword)) ||
       jobTags.some(tag => tag.toLocaleLowerCase().includes(keyword))) &&
     (!filters.openJobsOnly || !isJobClosed(job)) &&
     (!filters.category || (job.category || "other") === filters.category) &&
-    matchesJobWorkDate(job.work_date, filters.workDate || "") &&
+    matchesJobWorkDate(job, filters.workDate || "") &&
     (!filters.capacity || getCapacityOptionValue(job.capacity) === filters.capacity) &&
     (!filters.location || jobMatchesLocationFilter(job.location, filters.location)) &&
     (!filters.salaryType || getJobPayType(job) === filters.salaryType) &&

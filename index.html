@@ -383,9 +383,25 @@
             <p id="aiStatus" class="hidden text-[10px] text-blue-500 mt-1 animate-pulse font-medium"></p>
           </div>
 
-          <label class="block text-sm font-medium">希望日時 <span class="text-red-500">*</span>
-            <input id="jobDesiredDatetime" type="text" maxlength="200" required placeholder="例: 12月15日 10:00〜12:00／今週の土日で応相談" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
-          </label>
+          <fieldset class="rounded-lg border border-gray-200 p-3">
+            <legend class="px-1 text-sm font-medium">希望日時 <span class="text-red-500">*</span></legend>
+            <select id="jobDesiredDateMode" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
+              <option value="specific">日付と時刻を指定する</option>
+              <option value="consultation">日時は応相談</option>
+            </select>
+            <div id="jobSpecificDatetimeFields" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label class="text-xs font-medium">日付
+                <input id="jobDesiredDate" type="date" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
+              </label>
+              <label class="text-xs font-medium">開始時刻
+                <input id="jobDesiredStartTime" type="time" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
+              </label>
+              <label class="text-xs font-medium">終了時刻
+                <input id="jobDesiredEndTime" type="time" class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
+              </label>
+            </div>
+            <input id="jobDesiredDatetime" type="hidden">
+          </fieldset>
 
           <div>
             <label class="block text-sm font-medium">報酬額 <span class="text-red-500">*</span></label>

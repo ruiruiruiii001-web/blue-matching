@@ -23,6 +23,10 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(html, /<option value="completion">1回あたり（完了払い）<\/option>/);
   assert.match(html, /<option value="hourly">時給<\/option>/);
   assert.match(html, /<option value="daily">日給<\/option>/);
+  assert.match(html, /id="jobDesiredDateMode"/);
+  assert.match(html, /id="jobDesiredStartTime"/);
+  assert.match(html, /id="jobDesiredEndTime"/);
+  assert.match(html, /日時は応相談/);
   assert.match(html, /id="jobAdvancedDetails" hidden/);
   assert.match(html, /<label hidden class="block text-sm font-medium">実際の作業場所の都道府県/);
   assert.match(html, /店舗の商品を棚へ補充してください/);
@@ -30,6 +34,16 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(jobs, /desired_datetime: desiredDatetime/);
   assert.match(jobs, /below_minimum_wage/);
   assert.match(jobs, /jobTermsConsent/);
+});
+
+test("desired date text is searchable without treating flexible text as an exact date", () => {
+  const listings = fs.readFileSync(path.join(root, "scripts", "listings.js"), "utf8");
+  const savedSearches = fs.readFileSync(path.join(root, "scripts", "saved-searches.js"), "utf8");
+
+  assert.match(listings, /job\.desired_datetime/);
+  assert.match(listings, /function getJobSearchDates/);
+  assert.match(listings, /matchesJobWorkDate\(job, workDateFilter\)/);
+  assert.match(savedSearches, /matchesJobWorkDate\(job, filters\.workDate/);
 });
 
 test("notification delivery is disabled by default and server-allowlisted", () => {
