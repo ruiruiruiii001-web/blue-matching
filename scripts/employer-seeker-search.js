@@ -103,7 +103,7 @@ async function loadPublicSeekerProfiles(user) {
   const profiles = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const legacyProfileColumns = "job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at";
+    const legacyProfileColumns = "user_id, job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at";
     const profileColumns = employerPublicSeekersSalarySchemaReady === false
       ? legacyProfileColumns
       : `${legacyProfileColumns}, salary_preferences`;
@@ -242,7 +242,8 @@ function renderEmployerSeekerSearch(resetLimit = false) {
         ...getWorkPreferenceLabels(profile.work_preferences),
         ...(Array.isArray(profile.licenses) ? profile.licenses : [])
       ].join(" ").toLocaleLowerCase();
-      return (!keyword || searchableText.includes(keyword)) &&
+      return !blockedUserIds.includes(String(profile.user_id)) &&
+        (!keyword || searchableText.includes(keyword)) &&
         (!location || jobMatchesLocationFilter(profile.location, location)) &&
         (!experience || profile.exp_years === experience) &&
         (!payType || normalizeSalaryPreferences(profile.salary_preferences, profile.pay_type, profile.minimum_salary)[payType]) &&
