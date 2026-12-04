@@ -16,6 +16,7 @@ async function blockUser(blockedId) {
       renderJobList();
       renderAccountDashboard();
       renderEmployerDashboard();
+      renderEmployerSeekerSearch();
       alert("ユーザーをブロックしました。");
     }
 
@@ -36,6 +37,7 @@ async function blockUser(blockedId) {
       renderJobList();
       renderAccountDashboard();
       renderEmployerDashboard();
+      renderEmployerSeekerSearch();
     }
 
     function openReviewModal(applicationId, revieweeId, targetType, existingId = null, existingRating = 5, existingComment = "") {

@@ -593,23 +593,16 @@ async function toggleJobClosed(id) {
 async function deleteJob(id) {
   const job = cachedJobs.find(item => item.id === id);
   if (!currentUser || accountType !== "employer" || !job || job.owner_id !== currentUser.id) return;
-  if (!confirm("このお仕事をクラウドから削除しますか？")) return;
+  if (!confirm("この募集を終了しますか？応募履歴とメッセージは相手側に残ります。")) return;
 
   const { error } = await supabaseClient
-    .from('published_jobs')
-    .delete()
-    .eq('id', id)
-    .eq('owner_id', currentUser.id);
+    .rpc('close_job_and_applications', { p_job_id: id });
 
   if (error) {
-    alert("削除に失敗しました: " + error.message);
+    alert("募集の終了に失敗しました: " + error.message);
     return;
   }
 
-  const cleanupFailures = await deleteUnreferencedJobImages(getJobImages(job), id);
-  if (cleanupFailures.length) {
-    alert("お仕事は削除しましたが、一部の写真を整理できませんでした。");
-  }
-  fetchJobs();
+  await fetchJobs();
   closeModal();
 }

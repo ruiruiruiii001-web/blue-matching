@@ -5,6 +5,22 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 
+test("pilot application integrity preserves chat history and state transitions", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261205_pilot_application_integrity.sql"), "utf8");
+  const jobs = fs.readFileSync(path.join(root, "scripts", "jobs.js"), "utf8");
+  const employer = fs.readFileSync(path.join(root, "scripts", "employer-dashboard.js"), "utf8");
+  const notifications = fs.readFileSync(path.join(root, "scripts", "notifications.js"), "utf8");
+  const listings = fs.readFileSync(path.join(root, "scripts", "listings.js"), "utf8");
+
+  assert.match(migration, /GRANT UPDATE \(status, dismissal_reason\)/);
+  assert.match(migration, /guard_application_status_transition/);
+  assert.match(migration, /close_job_and_applications/);
+  assert.match(jobs, /rpc\('close_job_and_applications'/);
+  assert.match(employer, /blockUser/);
+  assert.match(notifications, /blockUser/);
+  assert.match(listings, /salarySortOption\.disabled = !salaryTypeFilter/);
+});
+
 test("seeker profile uses consistent pay types and protects public location", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const profile = fs.readFileSync(path.join(root, "scripts", "profile.js"), "utf8");

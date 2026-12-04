@@ -196,6 +196,9 @@ function renderApplicationNotificationView(application, messageStatus) {
       ${application.dismissal_reason
         ? `<p class="mb-4 whitespace-pre-wrap rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700"><span class="mb-1 block text-xs font-bold text-gray-500">対応不要の理由</span>${escapeHtml(String(application.dismissal_reason))}</p>`
         : ""}
+      ${employerId && !blockedUserIds.includes(String(employerId))
+        ? `<button type="button" onclick="blockUser('${escapeHtml(String(employerId))}')" class="mb-4 min-h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">掲載者をブロック</button>`
+        : ""}
       ${application.status === "pending"
         ? `<button type="button" onclick="withdrawApplication('${escapeHtml(String(application.id))}')" class="mb-4 min-h-11 w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">応募を取り消す</button>`
         : ""}

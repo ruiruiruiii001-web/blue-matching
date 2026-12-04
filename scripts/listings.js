@@ -63,6 +63,12 @@ function renderJobList(resetLimit = false) {
   const seekerProfile = seekerProfileData;
   const sortSelect = document.getElementById("jobSort");
   const recommendedSortOption = sortSelect.querySelector('option[value="recommended"]');
+  const salarySortOption = sortSelect.querySelector('option[value="salary"]');
+  salarySortOption.disabled = !salaryTypeFilter;
+  salarySortOption.textContent = salaryTypeFilter
+    ? "報酬が高い順"
+    : "報酬が高い順（給与区分選択後）";
+  if (!salaryTypeFilter && sortSelect.value === "salary") sortSelect.value = "newest";
   const hasSeekerPreferences = Boolean(seekerProfile && (
     String(seekerProfile.jobType || "").trim() ||
     String(seekerProfile.location || "").trim() ||
