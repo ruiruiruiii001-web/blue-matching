@@ -4,6 +4,7 @@ let employerPublicSeekersUserId = null;
 let employerPublicSeekersLoadingUserId = null;
 let seekerSearchFilterOptionsUserId = null;
 let employerPublicSeekersAvailabilitySchemaReady = null;
+let employerPublicSeekersSalarySchemaReady = null;
 let displayLimitSeekers = 10;
 
 function updateAccountSearchSurface() {
@@ -102,7 +103,10 @@ async function loadPublicSeekerProfiles(user) {
   const profiles = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const profileColumns = "job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at";
+    const legacyProfileColumns = "job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at";
+    const profileColumns = employerPublicSeekersSalarySchemaReady === false
+      ? legacyProfileColumns
+      : `${legacyProfileColumns}, salary_preferences`;
     const availabilityColumns = `${profileColumns}, available_dates`;
     let result = await supabaseClient
       .from("seeker_public_profiles")
@@ -119,8 +123,21 @@ async function loadPublicSeekerProfiles(user) {
         .select(profileColumns)
         .order("updated_at", { ascending: false })
         .range(offset, offset + pageSize - 1);
-    } else if (!result.error) {
-      employerPublicSeekersAvailabilitySchemaReady = true;
+    }
+    if (result.error &&
+        ["42703", "PGRST204"].includes(result.error.code) &&
+        String(result.error.message || "").includes("salary_preferences")) {
+      employerPublicSeekersSalarySchemaReady = false;
+      result = await supabaseClient
+        .from("seeker_public_profiles")
+        .select(PILOT_MODE || employerPublicSeekersAvailabilitySchemaReady === false
+          ? legacyProfileColumns : `${legacyProfileColumns}, available_dates`)
+        .order("updated_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+    }
+    if (!result.error) {
+      if (employerPublicSeekersSalarySchemaReady !== false) employerPublicSeekersSalarySchemaReady = true;
+      if (!PILOT_MODE) employerPublicSeekersAvailabilitySchemaReady = true;
     }
     const { data, error } = result;
     if (currentUser?.id !== user.id || accountType !== "employer") return;
@@ -228,7 +245,7 @@ function renderEmployerSeekerSearch(resetLimit = false) {
       return (!keyword || searchableText.includes(keyword)) &&
         (!location || jobMatchesLocationFilter(profile.location, location)) &&
         (!experience || profile.exp_years === experience) &&
-        (!payType || profile.pay_type === payType) &&
+        (!payType || normalizeSalaryPreferences(profile.salary_preferences, profile.pay_type, profile.minimum_salary)[payType]) &&
         (!availableOnly || (employerPublicSeekersAvailabilitySchemaReady !== false &&
           Array.isArray(profile.available_dates) && profile.available_dates.includes(availabilityDate))) &&
         (!selectedLicenses.length ||
@@ -242,7 +259,8 @@ function renderEmployerSeekerSearch(resetLimit = false) {
         if (scoreDifference !== 0) return scoreDifference;
       }
       if (sortBy === "salary") {
-        const salaryDifference = (Number(right.minimum_salary) || 0) - (Number(left.minimum_salary) || 0);
+        const salaryDifference = (normalizeSalaryPreferences(right.salary_preferences, right.pay_type, right.minimum_salary)[getJobRewardUnit(matchedJob)] || 0) -
+          (normalizeSalaryPreferences(left.salary_preferences, left.pay_type, left.minimum_salary)[getJobRewardUnit(matchedJob)] || 0);
         if (salaryDifference !== 0) return salaryDifference;
       }
       return new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime();
@@ -280,10 +298,7 @@ function renderEmployerSeekerSearch(resetLimit = false) {
 
   const visibleProfiles = filteredProfiles.slice(0, displayLimitSeekers);
   results.innerHTML = visibleProfiles.map(profile => {
-    const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
-    const pay = profile.pay_type
-      ? `${payTypeLabels[profile.pay_type] || "給与"}${profile.minimum_salary ? `・希望最低額 ${Number(profile.minimum_salary).toLocaleString()}円` : ""}`
-      : "希望給与の指定なし";
+    const pay = formatSalaryPreferences(profile);
     const licenses = Array.isArray(profile.licenses) && profile.licenses.length
       ? profile.licenses.map(license => `<span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">${escapeHtml(String(license))}</span>`).join("")
       : '<span class="text-sm text-gray-500">登録なし</span>';
@@ -363,20 +378,21 @@ function getSeekerJobMatch(job, profile) {
     else if (locationScore === 1) reasons.push("希望都道府県が一致");
   }
 
-  const profilePayType = profile.pay_type || "";
   const jobPayType = getJobRewardUnit(job);
-  if (profilePayType && jobPayType) {
+  const salaryPreferences = normalizeSalaryPreferences(
+    profile.salary_preferences, profile.pay_type, profile.minimum_salary
+  );
+  if (Object.keys(salaryPreferences).length && jobPayType) {
     maximumScore += 1;
-    if (profilePayType === jobPayType) {
+    if (salaryPreferences[jobPayType]) {
       score += 1;
       reasons.push("希望給与区分が一致");
     }
   }
 
-  const minimumSalary = Number(profile.minimum_salary) || 0;
+  const minimumSalary = salaryPreferences[jobPayType] || 0;
   const jobSalary = getJobPayAmount(job);
-  if (profilePayType &&
-      profilePayType === jobPayType &&
+  if (minimumSalary &&
       minimumSalary > 0 &&
       jobSalary > 0) {
     maximumScore += 1;

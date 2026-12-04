@@ -66,7 +66,7 @@ function renderJobList(resetLimit = false) {
   const hasSeekerPreferences = Boolean(seekerProfile && (
     String(seekerProfile.jobType || "").trim() ||
     String(seekerProfile.location || "").trim() ||
-    seekerProfile.payType ||
+    Object.keys(normalizeSalaryPreferences(seekerProfile.salaryPreferences, seekerProfile.payType, seekerProfile.minimumSalary)).length ||
     Number(seekerProfile.minimumSalary) > 0 ||
     (Array.isArray(seekerProfile.workPreferences) && seekerProfile.workPreferences.length > 0)
   ));
@@ -877,19 +877,21 @@ function getJobMatchDetails(job, profile) {
     else if (locationScore === 1) reasons.push("希望都道府県が一致");
   }
 
-  if (profile.payType && getJobRewardUnit(job)) {
+  const jobRewardUnit = getJobRewardUnit(job);
+  const salaryPreferences = normalizeSalaryPreferences(
+    profile.salaryPreferences, profile.payType, profile.minimumSalary
+  );
+  if (Object.keys(salaryPreferences).length && jobRewardUnit) {
     compared += 1;
-    if (getJobRewardUnit(job) === profile.payType) {
+    if (salaryPreferences[jobRewardUnit]) {
       score += 1;
       reasons.push("希望給与区分が一致");
     }
   }
-  if (profile.payType &&
-      getJobRewardUnit(job) === profile.payType &&
-      Number(profile.minimumSalary) > 0 &&
+  if (salaryPreferences[jobRewardUnit] &&
       getJobPayAmount(job) > 0) {
     compared += 1;
-    if (getJobPayAmount(job) >= Number(profile.minimumSalary)) {
+    if (getJobPayAmount(job) >= salaryPreferences[jobRewardUnit]) {
       score += 1;
       reasons.push("お仕事の給与が希望最低額以上");
     }

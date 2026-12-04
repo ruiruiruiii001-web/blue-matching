@@ -32,6 +32,7 @@ async function loadAccountData(user) {
           location: profileResult.data.location,
           payType: profileResult.data.pay_type,
           minimumSalary: profileResult.data.minimum_salary,
+          salaryPreferences: profileResult.data.salary_preferences || {},
           licenses: profileResult.data.licenses,
           expYears: profileResult.data.exp_years,
           experienceDetails: profileResult.data.experience_details || "",

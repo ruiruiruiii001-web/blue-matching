@@ -620,7 +620,7 @@
                 <span class="text-blue-700" data-toggle-icon aria-hidden="true">▼</span>
               </span>
             </summary>
-            <div id="seekerJobTypeOptions" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+            <div id="seekerJobTypeOptions" class="mt-2 space-y-2"></div>
           </details>
           <label class="mt-2 block text-sm">その他・具体的な仕事
             <input type="text" id="seekerJobType" maxlength="100" placeholder="例: イベント受付、野菜の袋詰め、店舗の清掃" class="mt-1 w-full rounded border px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
@@ -648,22 +648,12 @@
 
         <div class="bg-blue-50 p-3 rounded border border-blue-100 space-y-3">
           <p class="text-sm font-bold text-gray-700">希望給与条件（任意）</p>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="text-sm">
-              <span class="block mb-1">給与区分</span>
-              <select id="seekerPayType" class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">指定なし</option>
-                <option value="hourly">時給</option>
-                <option value="daily">日給</option>
-                <option value="completion">1回あたり（完了払い）</option>
-              </select>
-            </label>
-            <label class="text-sm">
-              <span class="block mb-1">最低希望額（円）</span>
-              <input type="number" id="seekerMinimumSalary" min="1" step="1" placeholder="例: 15000" class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-            </label>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label class="text-sm"><span class="mb-1 block">時給（最低希望額）</span><input type="number" id="seekerHourlySalary" min="1" step="1" placeholder="例: 1300" class="w-full rounded border px-3 py-2 text-sm"></label>
+            <label class="text-sm"><span class="mb-1 block">日給（最低希望額）</span><input type="number" id="seekerDailySalary" min="1" step="1" placeholder="例: 10000" class="w-full rounded border px-3 py-2 text-sm"></label>
+            <label class="text-sm"><span class="mb-1 block">1回あたり（最低希望額）</span><input type="number" id="seekerCompletionSalary" min="1" step="1" placeholder="例: 3000" class="w-full rounded border px-3 py-2 text-sm"></label>
           </div>
-          <p class="text-xs text-gray-600">保存すると希望条件がお仕事の検索に反映されます。最低額を指定する場合は給与区分も選択してください。</p>
+          <p class="text-xs text-gray-600">希望する区分だけ入力できます。お仕事と同じ区分の金額だけを比較します。</p>
         </div>
 
         <!-- 資格チェックボックス -->
@@ -677,7 +667,7 @@
                 <span class="text-blue-700" data-toggle-icon aria-hidden="true">▼</span>
               </span>
             </summary>
-            <div id="seekerLicenseOptions" class="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2"></div>
+            <div id="seekerLicenseOptions" class="mt-2 space-y-2"></div>
           </details>
           <label class="mt-2 block text-sm">その他の資格
             <input id="seekerOtherLicenses" type="text" maxlength="300" placeholder="複数ある場合は「、」で区切って入力" class="mt-1 w-full rounded border px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">

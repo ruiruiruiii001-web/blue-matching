@@ -1,6 +1,27 @@
 BEGIN;
 
 ALTER TABLE public.seeker_profiles
+  ADD COLUMN IF NOT EXISTS salary_preferences jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.seeker_public_profiles
+  ADD COLUMN IF NOT EXISTS salary_preferences jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+UPDATE public.seeker_profiles
+SET salary_preferences = jsonb_build_object(pay_type, minimum_salary)
+WHERE salary_preferences = '{}'::jsonb AND pay_type IS NOT NULL AND minimum_salary IS NOT NULL
+  AND pay_type IN ('hourly', 'daily', 'completion');
+UPDATE public.seeker_public_profiles
+SET salary_preferences = jsonb_build_object(pay_type, minimum_salary)
+WHERE salary_preferences = '{}'::jsonb AND pay_type IS NOT NULL AND minimum_salary IS NOT NULL
+  AND pay_type IN ('hourly', 'daily', 'completion');
+
+GRANT SELECT (salary_preferences) ON public.seeker_profiles TO authenticated;
+GRANT INSERT (salary_preferences) ON public.seeker_profiles TO authenticated;
+GRANT UPDATE (salary_preferences) ON public.seeker_profiles TO authenticated;
+GRANT SELECT (salary_preferences) ON public.seeker_public_profiles TO authenticated;
+GRANT INSERT (salary_preferences) ON public.seeker_public_profiles TO authenticated;
+GRANT UPDATE (salary_preferences) ON public.seeker_public_profiles TO authenticated;
+
+ALTER TABLE public.seeker_profiles
   DROP CONSTRAINT IF EXISTS seeker_profiles_pay_type_check;
 ALTER TABLE public.seeker_profiles
   ADD CONSTRAINT seeker_profiles_pay_type_check

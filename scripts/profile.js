@@ -39,15 +39,22 @@ async function saveSeekerProfile() {
   const workPreferences = getCheckedValues("seekerWorkPreference");
   const today = getLocalDateISO();
   const availableDates = seekerProfileData?.availableDates?.includes(today) ? [today] : [];
-  const preferredPayType = document.getElementById("seekerPayType").value;
-  const minimumSalaryValue = document.getElementById("seekerMinimumSalary").value;
-  const preferredMinimumSalary = minimumSalaryValue ? Number(minimumSalaryValue) : null;
-
-  if (preferredMinimumSalary !== null &&
-      (!Number.isFinite(preferredMinimumSalary) || preferredMinimumSalary <= 0 || !preferredPayType)) {
-    alert("希望最低額を入力する場合は、給与区分も選択してください。");
-    return;
+  const salaryPreferences = {};
+  for (const [type, id] of Object.entries({
+    hourly: "seekerHourlySalary", daily: "seekerDailySalary", completion: "seekerCompletionSalary"
+  })) {
+    const value = document.getElementById(id).value;
+    if (!value) continue;
+    const amount = Number(value);
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000000) {
+      alert("希望最低額は1〜100,000,000円の整数で入力してください。");
+      return;
+    }
+    salaryPreferences[type] = amount;
   }
+  const firstPayType = ["hourly", "daily", "completion"].find(type => salaryPreferences[type]) || "";
+  const preferredPayType = firstPayType;
+  const preferredMinimumSalary = firstPayType ? salaryPreferences[firstPayType] : null;
 
   const profile = {
     name: document.getElementById("seekerName").value.trim(),
@@ -55,6 +62,7 @@ async function saveSeekerProfile() {
     location: getLocationPreferencesFromForm(),
     payType: preferredPayType,
     minimumSalary: preferredMinimumSalary,
+    salaryPreferences,
     licenses: checkedLic,
     expYears: document.getElementById("seekerExpYears").value,
     experienceDetails: document.getElementById("seekerExperienceDetails").value.trim(),
@@ -92,6 +100,7 @@ async function saveSeekerProfile() {
     location: profile.location,
     pay_type: profile.payType || null,
     minimum_salary: profile.minimumSalary,
+    salary_preferences: profile.salaryPreferences,
     licenses: profile.licenses,
     exp_years: profile.expYears,
     experience_details: profile.experienceDetails,
@@ -100,9 +109,15 @@ async function saveSeekerProfile() {
     is_public: isPublic,
     updated_at: new Date().toISOString()
   };
-  const { error: profileError } = await supabaseClient
+  let { error: profileError } = await supabaseClient
     .from("seeker_profiles")
     .upsert(profileRow, { onConflict: "user_id" });
+  if (isMissingSalaryPreferencesColumnError(profileError)) {
+    delete profileRow.salary_preferences;
+    profileError = (await supabaseClient
+      .from("seeker_profiles")
+      .upsert(profileRow, { onConflict: "user_id" })).error;
+  }
   if (profileError) {
     alert(`プロフィールを保存できませんでした: ${profileError.message}`);
     return;
@@ -114,6 +129,7 @@ async function saveSeekerProfile() {
     location: getCheckedLocationPreferences("seekerLocationPrefecture"),
     pay_type: profile.payType || null,
     minimum_salary: profile.minimumSalary,
+    salary_preferences: profile.salaryPreferences,
     licenses: profile.licenses,
     exp_years: profile.expYears,
     experience_details: profile.experienceDetails,
@@ -125,6 +141,12 @@ async function saveSeekerProfile() {
   let publicProfileResult = isPublic
     ? await supabaseClient.from("seeker_public_profiles").upsert(publicProfileRow, { onConflict: "user_id" })
     : { error: null };
+  if (isMissingSalaryPreferencesColumnError(publicProfileResult.error)) {
+    delete publicProfileRow.salary_preferences;
+    publicProfileResult = await supabaseClient
+      .from("seeker_public_profiles")
+      .upsert(publicProfileRow, { onConflict: "user_id" });
+  }
   let availabilityMigrationMissing = false;
   if (isMissingAvailabilityColumnError(publicProfileResult.error)) {
     availabilityMigrationMissing = true;
@@ -156,6 +178,11 @@ async function saveSeekerProfile() {
 function isMissingAvailabilityColumnError(error) {
   return ["42703", "PGRST204"].includes(error?.code) &&
     String(error.message || "").includes("available_dates");
+}
+
+function isMissingSalaryPreferencesColumnError(error) {
+  return ["42703", "PGRST204"].includes(error?.code) &&
+    String(error?.message || "").includes("salary_preferences");
 }
 
 async function saveSeekerAvailability() {
@@ -347,14 +374,10 @@ function loadSeekerProfile(profile) {
     .join("、");
 
   setLocationPreferences(profile.location || "");
-  const payTypeSelect = document.getElementById("seekerPayType");
-  if (profile.payType === "monthly" && !Array.from(payTypeSelect.options).some(option => option.value === "monthly")) {
-    const legacyMonthlyOption = new Option("月給（既存プロフィール）", "monthly");
-    legacyMonthlyOption.dataset.legacy = "true";
-    payTypeSelect.add(legacyMonthlyOption);
-  }
-  payTypeSelect.value = profile.payType || "";
-  document.getElementById("seekerMinimumSalary").value = profile.minimumSalary ?? "";
+  const salaryPreferences = normalizeSalaryPreferences(profile.salaryPreferences, profile.payType, profile.minimumSalary);
+  document.getElementById("seekerHourlySalary").value = salaryPreferences.hourly || "";
+  document.getElementById("seekerDailySalary").value = salaryPreferences.daily || "";
+  document.getElementById("seekerCompletionSalary").value = salaryPreferences.completion || "";
   setCheckedValues("seekerWorkPreference", profile.workPreferences);
   applySeekerSalaryPreferences(profile);
   document.getElementById("seekerExpYears").value = profile.expYears || "未経験（やる気あり）";
@@ -384,11 +407,9 @@ function loadSeekerProfile(profile) {
   document.getElementById("seekerOtherLicenses").value = "";
 
   setLocationPreferences("");
-  const payTypeSelect = document.getElementById("seekerPayType");
-  const legacyMonthlyOption = payTypeSelect.querySelector('option[data-legacy="true"]');
-  if (legacyMonthlyOption) legacyMonthlyOption.remove();
-  payTypeSelect.value = "";
-  document.getElementById("seekerMinimumSalary").value = "";
+  document.getElementById("seekerHourlySalary").value = "";
+  document.getElementById("seekerDailySalary").value = "";
+  document.getElementById("seekerCompletionSalary").value = "";
   setCheckedValues("seekerLic", []);
   setCheckedValues("seekerWorkPreference", []);
   document.getElementById("seekerExpYears").value = "未経験（やる気あり）";
@@ -403,6 +424,10 @@ function loadSeekerProfile(profile) {
 }
 
 function applySeekerSalaryPreferences(profile) {
-  document.getElementById("salaryTypeFilter").value = profile.payType || "";
-  document.getElementById("minimumSalary").value = profile.minimumSalary ?? "";
+  const preferences = normalizeSalaryPreferences(
+    profile.salaryPreferences, profile.payType, profile.minimumSalary
+  );
+  const type = ["hourly", "daily", "completion"].find(value => preferences[value]) || "";
+  document.getElementById("salaryTypeFilter").value = type;
+  document.getElementById("minimumSalary").value = type ? preferences[type] : "";
 }

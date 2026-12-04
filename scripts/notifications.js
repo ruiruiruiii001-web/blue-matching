@@ -230,11 +230,18 @@ async function openApplicantPublicProfile(applicationId) {
     <p role="status" aria-live="polite" class="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">公開プロフィールを確認しています...</p>
   `;
 
-  const { data, error } = await supabaseClient
+  let { data, error } = await supabaseClient
     .from("seeker_public_profiles")
-    .select("job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at")
+    .select("job_type, location, pay_type, minimum_salary, salary_preferences, licenses, exp_years, experience_details, stamina, work_preferences, updated_at")
     .eq("user_id", applicantId)
     .maybeSingle();
+  if (isMissingSalaryPreferencesColumnError(error)) {
+    ({ data, error } = await supabaseClient
+      .from("seeker_public_profiles")
+      .select("job_type, location, pay_type, minimum_salary, licenses, exp_years, experience_details, stamina, work_preferences, updated_at")
+      .eq("user_id", applicantId)
+      .maybeSingle());
+  }
 
   if (currentUser?.id !== employerId ||
       String(openApplicationNotificationId) !== String(application.id)) return;
@@ -260,10 +267,7 @@ async function openApplicantPublicProfile(applicationId) {
     return;
   }
 
-  const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
-  const pay = data.pay_type
-    ? `${payTypeLabels[data.pay_type] || "給与"}${data.minimum_salary ? `・希望最低額 ${Number(data.minimum_salary).toLocaleString()}円` : ""}`
-    : "指定なし";
+  const pay = formatSalaryPreferences(data);
   const licenses = Array.isArray(data.licenses) && data.licenses.length
     ? data.licenses.map(license => `<span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">${escapeHtml(String(license))}</span>`).join("")
     : '<span class="text-sm text-gray-500">登録なし</span>';

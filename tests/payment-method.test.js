@@ -10,7 +10,9 @@ test("seeker profile uses consistent pay types and protects public location", ()
   const profile = fs.readFileSync(path.join(root, "scripts", "profile.js"), "utf8");
   const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261204_seeker_profile_consistency.sql"), "utf8");
 
-  assert.match(html, /id="seekerPayType"[\s\S]*?<option value="completion">1回あたり（完了払い）<\/option>/);
+  assert.match(html, /id="seekerHourlySalary"/);
+  assert.match(html, /id="seekerDailySalary"/);
+  assert.match(html, /id="seekerCompletionSalary"/);
   assert.match(html, /id="seekerSearchPayType"[\s\S]*?<option value="completion">1回あたり（完了払い）<\/option>/);
   assert.match(profile, /jobType\.length > 100/);
   assert.match(profile, /location: getCheckedLocationPreferences\("seekerLocationPrefecture"\)/);
@@ -22,6 +24,11 @@ test("seeker profile uses consistent pay types and protects public location", ()
   assert.match(shared, /label: "対応しやすい日"/);
   assert.match(shared, /label: "対応しやすい時間帯"/);
   assert.doesNotMatch(shared, /長期・常用|正社員/);
+  assert.match(shared, /renderGroupedCheckboxOptions\("seekerJobTypeOptions"/);
+  assert.match(shared, /normalizeSalaryPreferences/);
+  assert.match(profile, /seekerHourlySalary/);
+  assert.match(profile, /seekerDailySalary/);
+  assert.match(profile, /seekerCompletionSalary/);
   const jobScript = fs.readFileSync(path.join(root, "scripts", "jobs.js"), "utf8");
   assert.match(jobScript, /inferJobWorkPreferences\(desiredDatetime, workDate\)/);
 });

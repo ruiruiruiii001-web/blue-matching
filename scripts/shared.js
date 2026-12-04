@@ -16,6 +16,14 @@ const JOB_TYPE_OPTIONS = [
   { value: "清掃・養生", label: "建物の清掃・養生" }
 ];
 
+const JOB_TYPE_GROUPS = [
+  ["店舗・飲食・接客", ["接客・販売", "受付・事務", "飲食店・調理補助", "清掃"]],
+  ["イベント・軽作業", ["イベントスタッフ・案内", "設営・撤去", "倉庫・仕分け", "組立・軽作業", "配送・ドライバー", "引っ越し・運搬"]],
+  ["農作業・屋外", ["農作業・収穫", "庭仕事・造園", "修理・メンテナンス"]],
+  ["生活のお手伝い", ["ご近所のお手伝い", "介護・生活サポート", "保育・子どもサポート", "警備・見守り"]],
+  ["建設・専門作業", ["大工・木造建築", "解体", "足場", "土木", "とび", "鉄筋", "型枠", "左官", "塗装", "内装", "電気工事", "配管・設備", "重機オペレーター", "現場監督・施工管理", "清掃・養生"]]
+];
+
 const LICENSE_OPTIONS = [
   "普通自動車免許", "食品衛生責任者", "調理師", "防火管理者",
   "介護職員初任者研修", "介護福祉士", "保育士", "看護師",
@@ -26,6 +34,13 @@ const LICENSE_OPTIONS = [
   "高所作業車", "ガス溶接", "アーク溶接", "職長・安全衛生責任者",
   "施工管理技士", "電気工事士", "配管技能士", "石綿作業主任者",
   "フルハーネス特別教育"
+];
+
+const LICENSE_GROUPS = [
+  ["運転・物流", ["普通自動車免許", "準中型免許", "中型免許", "大型免許", "フォークリフト"]],
+  ["飲食・子ども・介護", ["食品衛生責任者", "調理師", "介護職員初任者研修", "介護福祉士", "保育士", "看護師", "救命講習修了"]],
+  ["事務・IT", ["日商簿記", "MOS（Microsoft Office Specialist）", "ITパスポート"]],
+  ["建設・設備・安全", ["玉掛け", "クレーン運転士", "小型移動式クレーン", "足場の組立て等作業主任者", "足場特別教育", "車両系建設機械", "高所作業車", "ガス溶接", "アーク溶接", "職長・安全衛生責任者", "施工管理技士", "電気工事士", "配管技能士", "石綿作業主任者", "フルハーネス特別教育", "防火管理者"]]
 ];
 
 const JOB_TAG_OPTIONS = Object.freeze([
@@ -200,6 +215,32 @@ function getCheckedLocationPreferences(inputName) {
   )].join("、");
 }
 
+function normalizeSalaryPreferences(preferences, legacyType = "", legacyAmount = 0) {
+  const result = {};
+  ["hourly", "daily", "completion"].forEach(type => {
+    const amount = Number(preferences?.[type]);
+    if (Number.isFinite(amount) && amount > 0) result[type] = amount;
+  });
+  const fallback = Number(legacyAmount);
+  if (!Object.keys(result).length && ["hourly", "daily", "completion"].includes(legacyType) && fallback > 0) {
+    result[legacyType] = fallback;
+  }
+  return result;
+}
+
+function formatSalaryPreferences(profile) {
+  const preferences = normalizeSalaryPreferences(
+    profile.salary_preferences,
+    profile.pay_type,
+    profile.minimum_salary
+  );
+  const labels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）" };
+  const values = Object.entries(labels)
+    .filter(([type]) => preferences[type])
+    .map(([type, label]) => `${label} ${Number(preferences[type]).toLocaleString()}円以上`);
+  return values.join("／") || "希望給与の指定なし";
+}
+
 const WORK_PREFERENCE_GROUPS = [
   {
     key: "employment",
@@ -276,6 +317,24 @@ function renderCheckboxOptions(containerId, inputName, options) {
     label.append(checkbox, text);
     return label;
   }));
+}
+
+function renderGroupedCheckboxOptions(containerId, inputName, groups) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = groups.map(([label, options], index) => `
+    <details class="rounded-lg border border-gray-200 bg-white" ${index === 0 ? "open" : ""}>
+      <summary class="cursor-pointer px-3 py-2 text-sm font-bold text-gray-800">${escapeHtml(label)} <span class="text-xs font-normal text-gray-500">（${options.length}件）</span></summary>
+      <div class="grid grid-cols-1 gap-2 border-t border-gray-100 p-3 sm:grid-cols-2">
+        ${options.map(option => `
+          <label class="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" name="${inputName}" value="${escapeHtml(String(option))}" onchange="updateSelectionDetails('${inputName}')" class="h-4 w-4 rounded text-blue-600">
+            ${escapeHtml(String(option))}
+          </label>
+        `).join("")}
+      </div>
+    </details>
+  `).join("");
 }
 
 function renderWorkPreferenceOptions(containerId, inputName, groups = WORK_PREFERENCE_GROUPS) {
@@ -539,8 +598,8 @@ function getWorkPreferenceMatch(jobPreferences, seekerPreferences) {
 }
 
 function initializeProfileOptionControls() {
-  renderCheckboxOptions("seekerJobTypeOptions", "seekerJobTypeOption", JOB_TYPE_OPTIONS);
-  renderCheckboxOptions("seekerLicenseOptions", "seekerLic", LICENSE_OPTIONS);
+  renderGroupedCheckboxOptions("seekerJobTypeOptions", "seekerJobTypeOption", JOB_TYPE_GROUPS);
+  renderGroupedCheckboxOptions("seekerLicenseOptions", "seekerLic", LICENSE_GROUPS);
   initializeJobRequirementControls();
   renderWorkPreferenceOptions("seekerWorkPreferences", "seekerWorkPreference", ACTIVE_WORK_PREFERENCE_GROUPS);
   renderWorkPreferenceOptions("jobWorkPreferences", "jobWorkPreference", ACTIVE_WORK_PREFERENCE_GROUPS);
