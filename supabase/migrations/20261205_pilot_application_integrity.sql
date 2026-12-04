@@ -1,5 +1,8 @@
 BEGIN;
 
+ALTER FUNCTION public.guard_spot_job_safety() SECURITY DEFINER;
+REVOKE ALL ON FUNCTION public.guard_spot_job_safety() FROM PUBLIC, anon, authenticated;
+
 GRANT UPDATE (status, dismissal_reason) ON public.job_applications TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.guard_application_status_transition()

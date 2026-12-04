@@ -118,7 +118,7 @@ REVOKE ALL ON FUNCTION public.validate_spot_job_wage(text,date,text,numeric,time
 GRANT EXECUTE ON FUNCTION public.validate_spot_job_wage(text,date,text,numeric,time,time,integer,text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.guard_spot_job_safety()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   wage_result jsonb;
 BEGIN
@@ -180,6 +180,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.guard_spot_job_safety() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS published_jobs_z_spot_safety ON public.published_jobs;
 CREATE TRIGGER published_jobs_z_spot_safety
