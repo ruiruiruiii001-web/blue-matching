@@ -47,17 +47,10 @@ function describeJobFilters(filters) {
 }
 
 function jobMatchesSavedFilters(job, filters) {
-  const keyword = String(filters.keyword || "").toLowerCase();
+  const keyword = String(filters.keyword || "");
   const tags = getNormalizedJobTags(filters.tags);
   const jobTags = getNormalizedJobTags(job.tags);
-  return (!keyword ||
-      (job.title || "").toLowerCase().includes(keyword) ||
-      (job.location || "").toLowerCase().includes(keyword) ||
-      getWorkCategoryLabel(job.category).toLocaleLowerCase().includes(keyword) ||
-      String(job.work_date || "").includes(keyword) ||
-      String(job.desired_datetime || "").toLocaleLowerCase().includes(keyword) ||
-      getWorkPreferenceLabels(job.work_preferences).some(value => value.toLocaleLowerCase().includes(keyword)) ||
-      jobTags.some(tag => tag.toLocaleLowerCase().includes(keyword))) &&
+  return jobMatchesKeyword(job, keyword) &&
     (!filters.openJobsOnly || !isJobClosed(job)) &&
     (!filters.category || (job.category || "other") === filters.category) &&
     matchesJobWorkDate(job, filters.workDate || "") &&

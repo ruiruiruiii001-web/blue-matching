@@ -1,8 +1,17 @@
 const warnedJobSafetyIds = new Set();
 let legacySavedWorkDateFilter = "";
 
+function normalizeJobSearchText(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function jobMatchesKeyword(job, keyword) {
-  if (!keyword) return true;
+  const tokens = normalizeJobSearchText(keyword).split(" ").filter(Boolean);
+  if (!tokens.length) return true;
   const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
   const fields = [
     job.title,
@@ -28,7 +37,8 @@ function jobMatchesKeyword(job, keyword) {
     ...(Array.isArray(job.required_licenses) ? job.required_licenses : []),
     ...(Array.isArray(job.preferred_licenses) ? job.preferred_licenses : [])
   ];
-  return fields.some(value => String(value ?? "").toLocaleLowerCase().includes(keyword));
+  const searchableText = normalizeJobSearchText(fields.join(" "));
+  return tokens.every(token => searchableText.includes(token));
 }
 
 function renderJobList(resetLimit = false) {

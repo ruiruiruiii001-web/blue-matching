@@ -19,6 +19,10 @@ test("job search keeps keywords simple and moves location and sorting", () => {
   const checkboxPosition = html.indexOf('id="openJobsOnly"');
   assert.ok(quickPosition > advancedPosition);
   assert.ok(checkboxPosition > advancedPosition);
+
+  const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
+  assert.match(listings, /normalize\("NFKC"\)/);
+  assert.match(listings, /tokens\.every\(token => searchableText\.includes\(token\)\)/);
 });
 
 test("guide and pilot notices stay accessible before search results without dropping safety advice", () => {
