@@ -1,7 +1,6 @@
 // Supabaseからお仕事一覧を取得
 document.addEventListener("DOMContentLoaded", () => {
   const prefecture = document.getElementById("jobWorkPrefecture");
-  PREFECTURES.forEach(value => prefecture.add(new Option(value, value)));
   document.getElementById("jobPaymentAll").addEventListener("click", () => {
     setCheckedValues("jobPaymentMethod", PAYMENT_METHOD_KEYS);
   });
@@ -16,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("jobDesiredDate").min = getJapanDateString();
   document.getElementById("jobDesiredDate").max = "2027-09-30";
   updateDesiredDatetimeFields();
-  prefecture.addEventListener("change", updateMinimumWageNotice);
   document.addEventListener("change", event => {
     if (event.target.matches('input[name="jobLocationPrefecture"]')) {
       updateJobWorkPrefecture();

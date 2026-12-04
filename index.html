@@ -327,9 +327,9 @@
 
           <details id="jobLocationPreferences" data-selection-name="jobLocationPrefecture" data-location-input-name="jobLocationPrefecture" data-location-other-input="jobLocation" data-location-count-label="勤務地" class="rounded-xl border border-blue-100 bg-blue-50">
             <summary class="flex flex-wrap cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-bold text-gray-800">
-              <span class="min-w-0">勤務地 <span class="text-red-600">*</span></span>
+              <span class="min-w-0">作業場所 <span class="text-red-600">*</span></span>
               <span class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs font-normal">
-                <span data-selected-count class="text-gray-600">勤務地 0件</span>
+                <span data-selected-count class="text-gray-600">作業場所 0件</span>
                 <span class="rounded-full bg-white px-2 py-1 font-bold text-blue-700 shadow-sm" data-toggle-label>選択肢を開く</span>
                 <span class="text-blue-700" data-toggle-icon aria-hidden="true">▼</span>
               </span>
@@ -338,17 +338,13 @@
               <p class="text-xs leading-5 text-gray-600">市を開き、市全域または地区を選んでください。同じ都道府県内で複数選択できます。候補にない地域は下の欄に入力してください。番地・建物名などは入力しないでください。</p>
               <div id="jobLocationPrefectureOptions" class="space-y-2"></div>
               <p id="jobLocationLegacyNotice" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">以前の地域情報は下の欄に残しています。必要に応じて内容を確認してください。</p>
-              <label class="block text-sm">その他の地域・作業場所の補足（任意）
-                <input type="text" id="jobLocation" maxlength="500" placeholder="例: 東京都 町田市 森野" class="mt-1 h-11 w-full rounded border px-3 py-2.5 text-sm font-normal focus:ring-2 focus:ring-blue-500 outline-none">
+              <label class="block text-sm">候補にない市区町村（任意）
+                <input type="text" id="jobLocation" maxlength="500" placeholder="例: 東京都 町田市" class="mt-1 h-11 w-full rounded border px-3 py-2.5 text-sm font-normal focus:ring-2 focus:ring-blue-500 outline-none">
               </label>
             </div>
           </details>
 
-          <label hidden class="block text-sm font-medium">実際の作業場所の都道府県
-            <select id="jobWorkPrefecture" required class="mt-1 w-full rounded border px-3 py-2.5 text-sm">
-              <option value="">選択してください</option>
-            </select>
-          </label>
+          <input id="jobWorkPrefecture" type="hidden">
 
           <div class="hidden grid-cols-2 gap-4">
             <div>

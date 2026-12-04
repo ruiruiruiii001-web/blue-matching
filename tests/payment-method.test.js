@@ -28,7 +28,8 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(html, /id="jobDesiredEndTime"/);
   assert.match(html, /日時は応相談/);
   assert.match(html, /id="jobAdvancedDetails" hidden/);
-  assert.match(html, /<label hidden class="block text-sm font-medium">実際の作業場所の都道府県/);
+  assert.match(html, /<input id="jobWorkPrefecture" type="hidden">/);
+  assert.doesNotMatch(html, /<label[^>]*>実際の作業場所の都道府県/);
   assert.match(html, /店舗の商品を棚へ補充してください/);
   assert.match(migration, /時間を指定して指示を出す働き方の場合は、最低賃金/);
   assert.match(jobs, /desired_datetime: desiredDatetime/);
