@@ -42,4 +42,5 @@ test("guide and pilot notices stay accessible before search results without drop
   assert.ok(position("jobTrustNotice") < position("jobList"));
   assert.match(html, /掲載者の本人確認は行っていません/);
   assert.match(html, /公式LINEからお問い合わせください/);
+  assert.match(html, /テスト運用中も、ご利用・お仕事の掲載・応募を受け付けています/);
 });
