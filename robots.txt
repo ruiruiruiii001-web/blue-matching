@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /apply.html
+
+Sitemap: https://suki-machi.com/sitemap.xml
