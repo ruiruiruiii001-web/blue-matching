@@ -17,6 +17,7 @@ function getCurrentJobFilters() {
     category: "",
     workDate: document.getElementById("workDateFilter").value || legacySavedWorkDateFilter,
     workTime: document.getElementById("workTimeFilter").value,
+    jobLane: document.getElementById("jobLaneFilter").value,
     location: document.getElementById("locationFilter").value,
     capacity: "",
     salaryType: document.getElementById("salaryTypeFilter").value,
@@ -28,7 +29,7 @@ function getCurrentJobFilters() {
 
 function hasJobFilters(filters) {
   return Boolean(filters.keyword || filters.openJobsOnly || filters.category ||
-    (filters.workDate && filters.workDate !== "all") || filters.workTime || filters.location || filters.capacity ||
+    (filters.workDate && filters.workDate !== "all") || filters.workTime || filters.jobLane || filters.location || filters.capacity ||
     filters.salaryType || filters.minimumSalary || getNormalizedJobTags(filters.tags).length);
 }
 
@@ -39,6 +40,7 @@ function describeJobFilters(filters) {
     filters.workDate && filters.workDate !== "all" &&
       (filters.workDate === "today" ? "今日の仕事" : filters.workDate === "weekend" ? "今週末の仕事" : `作業日 ${formatWorkDate(filters.workDate)}`),
     filters.location,
+    filters.jobLane && (filters.jobLane === "outsourcing" ? "お手伝い依頼" : "アルバイト求人"),
     filters.workTime && { morning: "午前", afternoon: "午後", evening: "夕方・夜" }[filters.workTime],
     filters.salaryType && { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" }[filters.salaryType],
     filters.minimumSalary && `${Number(filters.minimumSalary).toLocaleString()}円以上`,
@@ -57,6 +59,7 @@ function jobMatchesSavedFilters(job, filters) {
     (!filters.category || (job.category || "other") === filters.category) &&
     matchesJobWorkDate(job, filters.workDate || "") &&
     matchesJobWorkTime(job, filters.workTime || "") &&
+    (!filters.jobLane || (job.job_lane || (job.reward_unit === "completion" ? "outsourcing" : "part_time")) === filters.jobLane) &&
     (!filters.capacity || getCapacityOptionValue(job.capacity) === filters.capacity) &&
     (!filters.location || jobMatchesLocationFilter(job.location, filters.location)) &&
     (!filters.salaryType || getJobRewardUnit(job) === filters.salaryType) &&
@@ -244,6 +247,7 @@ async function applySavedSearch(id) {
     ? getLocalDateISO()
     : /^\d{4}-\d{2}-\d{2}$/.test(savedWorkDate) ? savedWorkDate : "";
   document.getElementById("workTimeFilter").value = filters.workTime || "";
+  document.getElementById("jobLaneFilter").value = filters.jobLane || "";
   document.getElementById("favoritesOnly").checked = false;
   document.getElementById("followedOnly").checked = false;
   document.getElementById("hideAppliedJobs").checked = false;

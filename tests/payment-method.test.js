@@ -88,6 +88,11 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(jobs, /existingJob\?\.category \|\| "other"/);
   assert.match(jobs, /jobMetadataSource \|\|/);
   assert.match(jobs, /jobMetadataSource = job/);
+  assert.match(jobs, /job_lane: jobLane/);
+  assert.match(jobs, /jobLane === "part_time" && wageCheck\?\.below_minimum_wage/);
+  assert.match(html, /name="jobLane" value="part_time"/);
+  assert.match(html, /name="jobLane" value="outsourcing"/);
+  assert.match(html, /id="jobLaneFilter"/);
 });
 
 test("desired date text is searchable without treating flexible text as an exact date", () => {

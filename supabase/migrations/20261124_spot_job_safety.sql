@@ -84,6 +84,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp AS $$
 DECLARE
   minimum_yen integer;
+  work_minutes numeric;
   required_yen numeric;
 BEGIN
   IF p_work_date IS NULL OR p_work_date < DATE '2026-11-11'
@@ -101,7 +102,16 @@ BEGIN
      OR p_pay_amount <> trunc(p_pay_amount) THEN
     RETURN jsonb_build_object('valid', false, 'message', '報酬額と単位を正しく入力してください。');
   END IF;
-  required_yen := minimum_yen;
+  IF p_pay_type = 'daily' THEN
+    IF p_start_time IS NULL OR p_end_time IS NULL OR p_start_time = p_end_time THEN
+      RETURN jsonb_build_object('valid', false, 'message', '日給の作業時間を入力してください。');
+    END IF;
+    work_minutes := mod(extract(epoch FROM (p_end_time - p_start_time))::numeric + 86400, 86400) / 60
+      - coalesce(p_break_minutes, 0);
+    required_yen := ceil(minimum_yen * work_minutes / 60);
+  ELSE
+    required_yen := minimum_yen;
+  END IF;
   IF p_pay_amount < required_yen THEN
     RETURN jsonb_build_object(
       'valid', true,

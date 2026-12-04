@@ -307,6 +307,17 @@
         <h2 id="jobFormHeading" class="mb-4 border-b border-gray-100 pb-3 text-lg font-bold text-blue-600">地域のお手伝いを募集</h2>
         <p class="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">必要事項を入力してください。投稿内容は運営の確認後に公開されます。サイトは決済を仲介せず、支払いを保証しません。</p>
         <div class="space-y-4">
+          <fieldset class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+            <legend class="px-1 text-sm font-bold text-blue-950">募集種別 <span class="text-red-500">*</span></legend>
+            <label class="mt-2 flex items-start gap-3 rounded-lg border border-blue-200 bg-white p-3">
+              <input type="radio" name="jobLane" value="part_time" checked class="mt-1 h-4 w-4">
+              <span><span class="block font-bold">アルバイト求人</span><span class="block text-xs leading-5 text-gray-600">店舗・企業が応募者を雇用し、時給または日給を支払います。最低賃金未満は投稿できません。</span></span>
+            </label>
+            <label class="mt-2 flex items-start gap-3 rounded-lg border border-amber-200 bg-white p-3">
+              <input type="radio" name="jobLane" value="outsourcing" class="mt-1 h-4 w-4">
+              <span><span class="block font-bold">お手伝い依頼</span><span class="block text-xs leading-5 text-gray-600">成果に対する1件の固定報酬です。テスト運用中は当事者間で支払い、エスクロー決済は未対応です。</span></span>
+            </label>
+          </fieldset>
           <div class="flex items-center gap-2 border-b border-blue-100 pb-2"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-black text-white">1</span><h3 class="text-base font-black text-gray-900">基本情報</h3><span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">必須あり</span></div>
           <div>
             <label class="block text-sm font-medium mb-1">募集タイトル <span class="text-red-500">*</span></label>
@@ -425,11 +436,12 @@
               </select>
             </div>
             <p id="jobMinimumWageNotice" role="alert" class="mt-2 hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-bold leading-relaxed text-amber-900"></p>
+            <p id="jobOutsourcingNotice" hidden class="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-bold leading-relaxed text-amber-900">お手伝い依頼では成果に対する固定報酬を設定してください。時間ごとの指揮命令、休憩・勤務時間の直接管理、時給表現は使わず、作業完了条件を依頼内容に記載してください。テスト運用中はサイト内決済を行わず、契約・支払いは当事者間で合意します。</p>
           </div>
 
           <label class="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm leading-relaxed">
             <input id="jobTermsConsent" type="checkbox" required class="mt-1 h-4 w-4 shrink-0">
-            <span>最低賃金法や規約に違反する内容ではなく、報酬の支払いやトラブルは当事者間で解決することに同意します <span class="text-red-500">*</span></span>
+            <span id="jobLaneConsentText">アルバイト求人では当サイトが雇用契約の当事者ではなく、応募取次・情報掲載のみを行うことに同意します <span class="text-red-500">*</span></span>
           </label>
 
           <p class="text-xs text-gray-600">投稿内容は運営の確認後に公開されます。サイトは支払いを仲介・保証しません。番地・建物名・電話番号・メールアドレスは入力しないでください。</p>
@@ -851,6 +863,14 @@
                   <p class="text-xs text-gray-400">プロフィールを読み込むと表示されます。</p>
                 </div>
               </fieldset>
+              <label class="text-sm text-gray-700">
+                <span class="mb-1 block">募集種別</span>
+                <select id="jobLaneFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+                  <option value="">すべての募集</option>
+                  <option value="part_time">アルバイト求人</option>
+                  <option value="outsourcing">お手伝い依頼</option>
+                </select>
+              </label>
               <label class="text-sm text-gray-700">
                 <span class="mb-1 block">仕事の経験</span>
                 <select id="seekerSearchExperience" onchange="renderEmployerSeekerSearch(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">

@@ -14,6 +14,7 @@ function jobMatchesKeyword(job, keyword) {
   if (!tokens.length) return true;
   const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
   const fields = [
+    job.job_lane === "outsourcing" ? "お手伝い依頼 業務委託" : "アルバイト求人 求人",
     job.title,
     job.location,
     job.duties,
@@ -55,6 +56,7 @@ function renderJobList(resetLimit = false) {
   const categoryFilter = "";
   const workDateFilter = document.getElementById("workDateFilter").value || legacySavedWorkDateFilter;
   const workTimeFilter = document.getElementById("workTimeFilter").value;
+  const jobLaneFilter = document.getElementById("jobLaneFilter").value;
   updateJobFilterOptions();
   const locationFilter = document.getElementById("locationFilter").value;
   const selectedTags = [];
@@ -99,6 +101,7 @@ function renderJobList(resetLimit = false) {
         (!categoryFilter || (job.category || "other") === categoryFilter) &&
         matchesJobWorkDate(job, workDateFilter) &&
         matchesJobWorkTime(job, workTimeFilter) &&
+        (!jobLaneFilter || (job.job_lane || (job.reward_unit === "completion" ? "outsourcing" : "part_time")) === jobLaneFilter) &&
         (!locationFilter || jobMatchesLocationFilter(job.location, locationFilter)) &&
         (!salaryTypeFilter || getJobRewardUnit(job) === salaryTypeFilter) &&
         (!minimumSalary || (salaryTypeFilter && getJobPayAmount(job) >= minimumSalary)) &&
@@ -151,6 +154,7 @@ function renderJobList(resetLimit = false) {
       : workDateFilter === "weekend" ? "今週末の仕事"
         : `作業日: ${formatWorkDate(workDateFilter)}`),
     workTimeFilter && `時間帯: ${document.getElementById("workTimeFilter").selectedOptions[0].text}`,
+    jobLaneFilter && `募集種別: ${document.getElementById("jobLaneFilter").selectedOptions[0].text}`,
     capacityFilter && `募集人数: ${document.getElementById("capacityFilter").selectedOptions[0].text}`,
     salaryTypeFilter && `給与: ${document.getElementById("salaryTypeFilter").selectedOptions[0].text}`,
     minimumSalary && `最低給与: ${minimumSalary.toLocaleString()}円`,
@@ -201,6 +205,7 @@ function renderJobList(resetLimit = false) {
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
                         <div class="mb-3 flex flex-wrap gap-2">
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${job.job_lane === "outsourcing" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-900"}">${job.job_lane === "outsourcing" ? "お手伝い依頼" : "アルバイト求人"}</span>
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${isJobClosed(job) ? 'bg-gray-100 text-gray-500' : 'bg-emerald-50 text-emerald-700'}">${isJobClosed(job) ? '⛔ 募集終了' : '🟢 募集中'}</span>
             ${job.category && job.category !== "other" ? `<span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">${escapeHtml(getWorkCategoryLabel(job.category))}</span>` : ""}
             ${job.desired_datetime ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(job.desired_datetime)}</span>` : job.work_date ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
@@ -302,6 +307,7 @@ function resetJobFilters() {
   document.getElementById("advancedJobFilters").open = false;
   document.getElementById("workDateFilter").value = "";
   document.getElementById("workTimeFilter").value = "";
+  document.getElementById("jobLaneFilter").value = "";
   legacySavedWorkDateFilter = "";
   renderJobList();
 }
@@ -524,6 +530,7 @@ function openModal(id) {
   document.getElementById("modalCapacity").classList.toggle("hidden", Number(selectedJob.capacity) <= 1);
   document.getElementById("modalDuties").innerText = selectedJob.duties || "特記事項なし";
   const workConditions = [];
+  workConditions.push(`<p><span class="font-bold">募集種別:</span> ${selectedJob.job_lane === "outsourcing" ? "お手伝い依頼（業務委託・請負）" : "アルバイト求人（直接雇用）"}</p>`);
   if (selectedJob.category && selectedJob.category !== "other") {
     workConditions.push(`<p><span class="font-bold">作業カテゴリ:</span> ${escapeHtml(getWorkCategoryLabel(selectedJob.category))}</p>`);
   }
@@ -531,7 +538,9 @@ function openModal(id) {
     workConditions.push(`<p><span class="font-bold">希望日時:</span> ${escapeHtml(selectedJob.desired_datetime || formatWorkDate(selectedJob.work_date))}</p>`);
   }
   workConditions.push(`<p><span class="font-bold">支払い方法:</span> ${escapeHtml(getPaymentMethodLabel(selectedJob.payment_method, selectedJob.payment_methods))}</p>`);
-  workConditions.push(`<p>支払日・方法・手数料を作業前に確認してください。サイトは支払いを仲介・保証しません。PayPay給与受取には法令上の手続きと本人の同意が必要です。未払いなどの問題は運営へご相談ください。</p>`);
+  workConditions.push(selectedJob.job_lane === "outsourcing"
+    ? `<p>お手伝い依頼は成果に対する1件単位の業務委託です。時間ごとの指揮命令や労務管理は行いません。テスト運用中、サイトは決済・振込を行わず、当事者間で契約・支払いを確認してください。</p>`
+    : `<p>アルバイト求人はサイトが雇用契約の当事者になるものではありません。支払日・方法・手数料は応募先と作業前に確認してください。</p>`);
   const startTime = selectedJob.start_time ? String(selectedJob.start_time).slice(0, 5) : "";
   const endTime = selectedJob.end_time ? String(selectedJob.end_time).slice(0, 5) : "";
   if (startTime || endTime) {

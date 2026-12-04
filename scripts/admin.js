@@ -74,7 +74,7 @@ async function loadPendingJobs() {
   adminPendingJobs.replaceChildren(createElement("p", "text-sm text-gray-600", "審査待ちを読み込んでいます…"));
   const { data: jobs, error } = await supabaseClient
     .from("published_jobs")
-    .select("id, title, category, work_date, desired_datetime, start_time, end_time, location, salary, duties, payment_method, payment_methods, pay_condition_details, break_minutes, overtime_details, allowance_details, work_preferences, required_licenses, preferred_licenses, experience_requirement_details, tags, image_url, image_urls, created_at")
+    .select("id, title, category, job_lane, work_date, desired_datetime, start_time, end_time, location, salary, duties, payment_method, payment_methods, pay_condition_details, break_minutes, overtime_details, allowance_details, work_preferences, required_licenses, preferred_licenses, experience_requirement_details, tags, image_url, image_urls, created_at")
     .eq("moderation_status", "pending")
     .order("created_at", { ascending: true })
     .limit(100);
@@ -98,6 +98,7 @@ async function loadPendingJobs() {
         : ""
     ].filter(Boolean).join(" ");
     const details = [
+      `募集種別: ${job.job_lane === "outsourcing" ? "お手伝い依頼" : "アルバイト求人"}`,
       job.category && job.category !== "other" ? `カテゴリ: ${getWorkCategoryLabel(job.category)}` : "",
       `希望日時: ${dateTime}`,
       `場所: ${job.location || "未設定"}`,

@@ -20,7 +20,7 @@ BEGIN
   IF NOT (result->>'below_minimum_wage')::boolean THEN RAISE EXCEPTION 'Hourly warning missing'; END IF;
   result := public.validate_spot_job_wage('東京都','2027-10-01','hourly',99999,'09:00','10:00',0,'event_setup');
   IF (result->>'valid')::boolean THEN RAISE EXCEPTION 'Unverified future wage accepted'; END IF;
-  result := public.validate_spot_job_wage('東京都','2026-11-11','daily',1000,NULL,NULL,NULL,'neighborhood_help');
+  result := public.validate_spot_job_wage('東京都','2026-11-11','hourly',1000,NULL,NULL,NULL,'neighborhood_help');
   IF NOT ((result->>'valid')::boolean AND (result->>'below_minimum_wage')::boolean) THEN RAISE EXCEPTION 'Personal help wage warning failed'; END IF;
 END;
 $$;

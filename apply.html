@@ -39,7 +39,7 @@
         <label class="block text-sm font-bold text-gray-700">応募メッセージ（任意）
           <textarea id="applicationMessage" maxlength="1000" rows="5" class="mt-1 w-full rounded-xl border border-gray-300 px-3 py-3 text-base outline-none focus:ring-2 focus:ring-blue-500" placeholder="経験や資格、仕事への意欲など"></textarea>
         </label>
-        <p class="rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">応募時に共有される情報は、お名前・プロフィールに登録済みの経験・資格・このメッセージです。        電話番号は応募先へ共有されません。応募すると<a href="terms.html" target="_blank" rel="noopener" class="font-bold text-blue-700 underline">利用規約</a>と<a href="privacy.html" target="_blank" rel="noopener" class="font-bold text-blue-700 underline">プライバシーポリシー</a>に同意したものとみなします。</p>
+        <p class="rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">応募時に共有される情報は、お名前・プロフィールに登録済みの経験・資格・このメッセージです。電話番号は応募先へ共有されません。アルバイト求人はサイトが雇用契約の当事者にならないこと、お手伝い依頼は当事者間の業務委託でありテスト運用中はサイト決済未対応であることに同意します。詳細は<a href="terms.html" target="_blank" rel="noopener" class="font-bold text-blue-700 underline">利用規約</a>と<a href="privacy.html" target="_blank" rel="noopener" class="font-bold text-blue-700 underline">プライバシーポリシー</a>をご確認ください。</p>
         <button id="submitButton" type="submit" class="min-h-12 w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">この内容で応募する</button>
       </form>
       <div id="successPanel" class="mt-6 hidden rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -116,7 +116,7 @@
 
       const { data: job, error: jobError } = await supabaseClient
         .from("published_jobs")
-        .select("id, owner_id, title, location, salary, duties, category, work_date, desired_datetime, payment_method, payment_methods, is_closed, expires_at, moderation_status")
+        .select("id, owner_id, title, location, salary, duties, category, job_lane, work_date, desired_datetime, payment_method, payment_methods, is_closed, expires_at, moderation_status")
         .eq("id", jobId)
         .eq("moderation_status", "approved")
         .maybeSingle();
@@ -131,6 +131,7 @@
       applicationJob = job;
       document.getElementById("jobTitle").textContent = job.title;
       document.getElementById("jobDetails").textContent = [
+        `募集種別: ${job.job_lane === "outsourcing" ? "お手伝い依頼（業務委託・請負）" : "アルバイト求人（直接雇用）"}`,
         job.category && job.category !== "other" ? `カテゴリ: ${getWorkCategoryLabel(job.category)}` : "",
         job.desired_datetime ? `希望日時: ${job.desired_datetime}` : job.work_date ? `作業日: ${formatWorkDate(job.work_date)}` : "",
         job.location ? `勤務地: ${job.location}` : "",

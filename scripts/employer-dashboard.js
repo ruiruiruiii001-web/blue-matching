@@ -38,6 +38,7 @@ function renderEmployerDashboard() {
                 <h4 class="break-words font-black text-gray-800 text-lg leading-tight group-hover:text-blue-600 transition-colors">${escapeHtml(String(job.title || ""))}</h4>
                 <div class="flex flex-wrap gap-2 mt-2">
                   <span class="px-2 py-0.5 rounded-full bg-gray-50 border border-gray-100 text-[10px] font-bold text-gray-500">📍 ${escapeHtml(String(job.location || "未設定"))}</span>
+                  <span class="px-2 py-0.5 rounded-full ${job.job_lane === "outsourcing" ? "bg-amber-50 text-amber-900" : "bg-blue-50 text-blue-900"} text-[10px] font-bold">${job.job_lane === "outsourcing" ? "お手伝い依頼" : "アルバイト求人"}</span>
                   ${job.category && job.category !== "other" ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 text-[10px] font-bold">${escapeHtml(getWorkCategoryLabel(job.category))}</span>` : ""}
                   ${job.desired_datetime ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(job.desired_datetime)}</span>` : job.work_date ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
                   <span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 text-[10px] font-bold">支払い: ${escapeHtml(getPaymentMethodLabel(job.payment_method, job.payment_methods))}</span>
