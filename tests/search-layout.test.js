@@ -23,6 +23,8 @@ test("job search keeps keywords simple and moves location and sorting", () => {
   const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
   assert.match(listings, /normalize\("NFKC"\)/);
   assert.match(listings, /tokens\.every\(token => searchableText\.includes\(token\)\)/);
+  assert.match(listings, /getJobRewardUnit\(job\) === salaryTypeFilter/);
+  assert.match(listings, /getJobSearchDates\(a\)\[0\]/);
 });
 
 test("guide and pilot notices stay accessible before search results without dropping safety advice", () => {

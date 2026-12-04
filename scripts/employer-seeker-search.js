@@ -364,7 +364,7 @@ function getSeekerJobMatch(job, profile) {
   }
 
   const profilePayType = profile.pay_type || "";
-  const jobPayType = getJobPayType(job);
+  const jobPayType = getJobRewardUnit(job);
   if (profilePayType && jobPayType) {
     maximumScore += 1;
     if (profilePayType === jobPayType) {

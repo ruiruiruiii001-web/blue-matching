@@ -105,7 +105,7 @@ function renderJobList(resetLimit = false) {
         (!categoryFilter || (job.category || "other") === categoryFilter) &&
         matchesJobWorkDate(job, workDateFilter) &&
         (!locationFilter || jobMatchesLocationFilter(job.location, locationFilter)) &&
-        (!salaryTypeFilter || getJobPayType(job) === salaryTypeFilter) &&
+        (!salaryTypeFilter || getJobRewardUnit(job) === salaryTypeFilter) &&
         (!minimumSalary || (salaryTypeFilter && getJobPayAmount(job) >= minimumSalary)) &&
         (!selectedTags.length || selectedTags.some(tag => getNormalizedJobTags(job.tags).includes(tag))) &&
         (!currentUser || !blockedUserIds.includes(job.owner_id)) &&
@@ -122,7 +122,8 @@ function renderJobList(resetLimit = false) {
         if (capacityDifference !== 0) return capacityDifference;
       }
       if (sortBy === "work_date") {
-        const dateDifference = (a.work_date || "9999-12-31").localeCompare(b.work_date || "9999-12-31");
+        const dateDifference = (getJobSearchDates(a)[0] || "9999-12-31")
+          .localeCompare(getJobSearchDates(b)[0] || "9999-12-31");
         if (dateDifference !== 0) return dateDifference;
       }
       if (sortBy === "salary") {
@@ -206,7 +207,7 @@ function renderJobList(resetLimit = false) {
                         <div class="mb-3 flex flex-wrap gap-2">
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${isJobClosed(job) ? 'bg-gray-100 text-gray-500' : 'bg-emerald-50 text-emerald-700'}">${isJobClosed(job) ? '⛔ 募集終了' : '🟢 募集中'}</span>
             <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">${escapeHtml(getWorkCategoryLabel(job.category))}</span>
-            ${job.work_date ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
+            ${job.desired_datetime ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(job.desired_datetime)}</span>` : job.work_date ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
             ${job.moderation_status === "pending" ? '<span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">審査中・本人のみ表示</span>' : ""}
             ${job.moderation_status === "rejected" ? '<span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-800">審査結果を確認してください</span>' : ""}
             ${job.is_hidden ? '<span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-bold text-red-700">運営により非表示中</span>' : ''}
@@ -658,7 +659,7 @@ function formatJobSalary(job) {
     const range = minimum > 0
       ? `${minimum.toLocaleString()}円${maximum > 0 ? `〜${maximum.toLocaleString()}円` : ""}`
       : `〜${maximum.toLocaleString()}円`;
-    return `${rewardUnitLabels[job.reward_unit] || (payType === "hourly" ? "時給" : "日給")} ${range}`;
+    return `${rewardUnitLabels[getJobRewardUnit(job)] || "報酬"} ${range}`;
   }
   return job.salary || "給与応相談";
 }
@@ -815,6 +816,13 @@ function getJobPayType(job) {
   return "";
 }
 
+function getJobRewardUnit(job) {
+  if (["completion", "hourly", "daily"].includes(job.reward_unit)) return job.reward_unit;
+  const salary = String(job.salary || "");
+  if (/1回あたり|完了払い/.test(salary)) return "completion";
+  return getJobPayType(job) === "hourly" ? "hourly" : getJobPayType(job) === "daily" ? "daily" : "";
+}
+
 function getJobPayAmount(job) {
   const amount = Number(job.pay_amount);
   if (Number.isFinite(amount) && amount > 0) return amount;
@@ -874,9 +882,9 @@ function getJobMatchDetails(job, profile) {
     else if (locationScore === 1) reasons.push("希望都道府県が一致");
   }
 
-  if (profile.payType && getJobPayType(job)) {
+  if (profile.payType && getJobRewardUnit(job)) {
     compared += 1;
-    if (getJobPayType(job) === profile.payType) {
+    if (getJobRewardUnit(job) === profile.payType) {
       score += 1;
       reasons.push("希望給与区分が一致");
     }

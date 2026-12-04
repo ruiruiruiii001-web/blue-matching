@@ -34,6 +34,11 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(jobs, /desired_datetime: desiredDatetime/);
   assert.match(jobs, /below_minimum_wage/);
   assert.match(jobs, /jobTermsConsent/);
+  assert.match(jobs, /\nfunction updateDesiredDatetimeFields\(/);
+  assert.match(jobs, /existingJob\?\.tags \|\| \[\]/);
+  assert.match(jobs, /existingJob\?\.category \|\| "other"/);
+  assert.match(jobs, /jobMetadataSource \|\|/);
+  assert.match(jobs, /jobMetadataSource = job/);
 });
 
 test("desired date text is searchable without treating flexible text as an exact date", () => {

@@ -74,7 +74,7 @@ async function loadPendingJobs() {
   adminPendingJobs.replaceChildren(createElement("p", "text-sm text-gray-600", "審査待ちを読み込んでいます…"));
   const { data: jobs, error } = await supabaseClient
     .from("published_jobs")
-    .select("id, title, category, work_date, start_time, end_time, location, salary, duties, payment_method, payment_methods, pay_condition_details, break_minutes, overtime_details, allowance_details, work_preferences, required_licenses, preferred_licenses, experience_requirement_details, tags, image_url, image_urls, created_at")
+    .select("id, title, category, work_date, desired_datetime, start_time, end_time, location, salary, duties, payment_method, payment_methods, pay_condition_details, break_minutes, overtime_details, allowance_details, work_preferences, required_licenses, preferred_licenses, experience_requirement_details, tags, image_url, image_urls, created_at")
     .eq("moderation_status", "pending")
     .order("created_at", { ascending: true })
     .limit(100);
@@ -92,14 +92,14 @@ async function loadPendingJobs() {
     const card = createElement("article", "rounded-2xl border border-gray-200 bg-white p-4 shadow-sm");
     card.append(createElement("h2", "break-words text-base font-bold text-gray-900", job.title));
     const dateTime = [
-      job.work_date ? formatWorkDate(job.work_date) : "作業日未設定（既存募集）",
+      job.desired_datetime || (job.work_date ? formatWorkDate(job.work_date) : "希望日時未設定（既存募集）"),
       job.start_time || job.end_time
         ? `${String(job.start_time || "未設定").slice(0, 5)}〜${String(job.end_time || "未設定").slice(0, 5)}`
         : ""
     ].filter(Boolean).join(" ");
     const details = [
       `カテゴリ: ${getWorkCategoryLabel(job.category)}`,
-      `作業日時: ${dateTime}`,
+      `希望日時: ${dateTime}`,
       `場所: ${job.location || "未設定"}`,
       `報酬: ${job.salary || "未設定"}`,
       `支払い: ${getPaymentMethodLabel(job.payment_method, job.payment_methods)}`,

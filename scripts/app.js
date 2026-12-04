@@ -17,6 +17,7 @@ let accountDataUserId = null;
 let loadingAccountUserId = null;
 let activeDashboardView = "profile";
 let editingJobId = null;
+let jobMetadataSource = null;
 let activeTab = "seeker";
 let activeSearchMode = "jobs";
 let currentUser = null;

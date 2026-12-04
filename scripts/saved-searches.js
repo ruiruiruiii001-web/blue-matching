@@ -38,7 +38,7 @@ function describeJobFilters(filters) {
     filters.workDate && filters.workDate !== "all" &&
       (filters.workDate === "today" ? "今日の仕事" : filters.workDate === "weekend" ? "今週末の仕事" : `作業日 ${formatWorkDate(filters.workDate)}`),
     filters.location,
-    filters.salaryType && { hourly: "時給", daily: "日給", monthly: "月給" }[filters.salaryType],
+    filters.salaryType && { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" }[filters.salaryType],
     filters.minimumSalary && `${Number(filters.minimumSalary).toLocaleString()}円以上`,
     filters.capacity && "募集人数指定",
     filters.openJobsOnly && "募集中のみ",
@@ -56,7 +56,7 @@ function jobMatchesSavedFilters(job, filters) {
     matchesJobWorkDate(job, filters.workDate || "") &&
     (!filters.capacity || getCapacityOptionValue(job.capacity) === filters.capacity) &&
     (!filters.location || jobMatchesLocationFilter(job.location, filters.location)) &&
-    (!filters.salaryType || getJobPayType(job) === filters.salaryType) &&
+    (!filters.salaryType || getJobRewardUnit(job) === filters.salaryType) &&
     (!filters.minimumSalary || (filters.salaryType && getJobPayAmount(job) >= filters.minimumSalary)) &&
     (!tags.length || tags.some(tag => jobTags.includes(tag)));
 }
@@ -159,7 +159,7 @@ function renderSavedSearches() {
       filters.workDate && filters.workDate !== "all" &&
         (filters.workDate === "today" ? "今日の仕事" : filters.workDate === "weekend" ? "今週末の仕事" : `作業日 ${formatWorkDate(filters.workDate)}`),
       filters.location && `勤務地: ${filters.location}`,
-      filters.salaryType && `給与区分: ${{ hourly: "時給", daily: "日給", monthly: "月給" }[filters.salaryType]}`,
+      filters.salaryType && `給与区分: ${{ hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" }[filters.salaryType]}`,
       filters.minimumSalary && `最低給与: ${Number(filters.minimumSalary).toLocaleString()}円以上`,
       filters.capacity && `募集人数: ${filters.capacity}`,
       filters.openJobsOnly && "募集中のみ",

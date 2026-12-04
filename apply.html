@@ -115,7 +115,7 @@
 
       const { data: job, error: jobError } = await supabaseClient
         .from("published_jobs")
-        .select("id, owner_id, title, location, salary, duties, category, work_date, payment_method, payment_methods, is_closed, expires_at, moderation_status")
+        .select("id, owner_id, title, location, salary, duties, category, work_date, desired_datetime, payment_method, payment_methods, is_closed, expires_at, moderation_status")
         .eq("id", jobId)
         .eq("moderation_status", "approved")
         .maybeSingle();
@@ -131,7 +131,7 @@
       document.getElementById("jobTitle").textContent = job.title;
       document.getElementById("jobDetails").textContent = [
         `カテゴリ: ${getWorkCategoryLabel(job.category)}`,
-        job.work_date ? `作業日: ${formatWorkDate(job.work_date)}` : "",
+        job.desired_datetime ? `希望日時: ${job.desired_datetime}` : job.work_date ? `作業日: ${formatWorkDate(job.work_date)}` : "",
         job.location ? `勤務地: ${job.location}` : "",
         job.salary ? `給与: ${job.salary}` : "",
         `支払い方法: ${getPaymentMethodLabel(job.payment_method, job.payment_methods)}`,

@@ -14,6 +14,15 @@ END
 WHERE payment_methods IS NULL;
 
 UPDATE public.published_jobs
+SET reward_unit = CASE
+  WHEN salary ~ '1回あたり|完了払い' THEN 'completion'
+  WHEN pay_type = 'hourly' OR salary ~ '時給|時間給' THEN 'hourly'
+  WHEN pay_type = 'daily' OR salary ~ '日給|日額' THEN 'daily'
+  ELSE reward_unit
+END
+WHERE reward_unit IS NULL;
+
+UPDATE public.published_jobs
 SET expires_at = (work_date + 1)::timestamp AT TIME ZONE 'Asia/Tokyo'
 WHERE work_date >= (now() AT TIME ZONE 'Asia/Tokyo')::date
   AND expires_at > now() AND NOT coalesce(is_closed, false);

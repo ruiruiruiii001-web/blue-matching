@@ -39,7 +39,7 @@ function renderEmployerDashboard() {
                 <div class="flex flex-wrap gap-2 mt-2">
                   <span class="px-2 py-0.5 rounded-full bg-gray-50 border border-gray-100 text-[10px] font-bold text-gray-500">📍 ${escapeHtml(String(job.location || "未設定"))}</span>
                   <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 text-[10px] font-bold">${escapeHtml(getWorkCategoryLabel(job.category))}</span>
-                  ${job.work_date ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
+                  ${job.desired_datetime ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(job.desired_datetime)}</span>` : job.work_date ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-[10px] font-bold">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
                   <span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 text-[10px] font-bold">支払い: ${escapeHtml(getPaymentMethodLabel(job.payment_method, job.payment_methods))}</span>
                   <span class="px-2 py-0.5 rounded-full ${isJobClosed(job) ? "bg-gray-100 text-gray-400" : "bg-emerald-50 text-emerald-600"} text-[10px] font-bold border border-current/10 uppercase">${isJobClosed(job) ? "募集終了" : "募集中"}</span>
                   ${job.moderation_status === "pending" ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">運営の審査待ち</span>' : ""}
