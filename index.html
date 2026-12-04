@@ -910,7 +910,30 @@
         </label>
         <label class="min-w-0 max-w-full overflow-hidden text-sm text-gray-700">
           <span class="block mb-1">作業日</span>
-          <input type="date" id="workDateFilter" onchange="setJobWorkDateFromInput()" class="box-border block min-w-0 max-w-full w-full rounded-lg border px-2 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+          <input type="date" id="workDateFilter" onchange="setJobWorkDateFromInput()" class="box-border block min-w-0 max-w-full w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+        </label>
+        <label class="text-sm text-gray-700">
+          <span class="mb-1 block">時間帯</span>
+          <select id="workTimeFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="">すべての時間帯</option>
+            <option value="morning">午前（5:00〜12:00）</option>
+            <option value="afternoon">午後（12:00〜17:00）</option>
+            <option value="evening">夕方・夜（17:00〜翌5:00）</option>
+          </select>
+        </label>
+        <label class="text-sm text-gray-700">
+          <span class="block mb-1">給与区分</span>
+          <select id="salaryTypeFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="">すべて</option>
+            <option value="hourly">時給</option>
+            <option value="daily">日給</option>
+            <option value="completion">1回あたり（完了払い）</option>
+          </select>
+        </label>
+        <label class="text-sm text-gray-700">
+          <span class="block mb-1">最低給与額（円）</span>
+          <input type="number" id="minimumSalary" min="0" step="1" oninput="renderJobList(true)" placeholder="例: 15000" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
+          <span class="block text-xs text-gray-500 mt-1">最低額で絞る場合は給与区分も選択してください。</span>
         </label>
         <label class="text-sm text-gray-700">
           <span class="block mb-1">作業カテゴリ</span>
@@ -940,20 +963,6 @@
             <option value="7">7〜10名（大規模）</option>
             <option value="11">11名以上（超大型・大量募集）</option>
           </select>
-        </label>
-        <label class="text-sm text-gray-700">
-          <span class="block mb-1">給与区分</span>
-          <select id="salaryTypeFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
-            <option value="">すべて</option>
-            <option value="hourly">時給</option>
-            <option value="daily">日給</option>
-            <option value="completion">1回あたり（完了払い）</option>
-          </select>
-        </label>
-        <label class="text-sm text-gray-700">
-          <span class="block mb-1">最低給与額（円）</span>
-          <input type="number" id="minimumSalary" min="0" step="1" oninput="renderJobList(true)" placeholder="例: 15000" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
-          <span class="block text-xs text-gray-500 mt-1">最低額で絞る場合は給与区分も選択してください。</span>
         </label>
           </div>
         </details>

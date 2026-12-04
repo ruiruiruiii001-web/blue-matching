@@ -25,6 +25,9 @@ test("job search keeps keywords simple and moves location and sorting", () => {
   assert.match(listings, /tokens\.every\(token => searchableText\.includes\(token\)\)/);
   assert.match(listings, /getJobRewardUnit\(job\) === salaryTypeFilter/);
   assert.match(listings, /getJobSearchDates\(a\)\[0\]/);
+  assert.match(listings, /matchesJobWorkTime\(job, workTimeFilter\)/);
+  assert.match(html, /id="workTimeFilter"/);
+  assert.ok(html.indexOf('id="workTimeFilter"') < html.indexOf('id="salaryTypeFilter"'));
 });
 
 test("guide and pilot notices stay accessible before search results without dropping safety advice", () => {

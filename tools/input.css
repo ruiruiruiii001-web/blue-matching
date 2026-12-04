@@ -23,6 +23,10 @@ input[type="time"] {
   min-inline-size: 0;
   appearance: none;
   -webkit-appearance: none;
+  min-height: 44px;
+  height: 44px;
+  line-height: 1.5;
+  background-color: #fff;
 }
 
 input[type="date"]::-webkit-date-and-time-value,
@@ -34,7 +38,13 @@ input[type="time"]::-webkit-date-and-time-value {
 input[type="date"]::-webkit-datetime-edit,
 input[type="time"]::-webkit-datetime-edit {
   min-width: 0;
-  padding: 0;
+  padding: 0 2px;
+}
+
+label:has(input[type="date"]),
+label:has(input[type="time"]) {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @supports (-webkit-touch-callout: none) {

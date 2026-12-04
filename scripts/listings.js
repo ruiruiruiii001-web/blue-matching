@@ -54,6 +54,7 @@ function renderJobList(resetLimit = false) {
   const capacityFilter = document.getElementById("capacityFilter").value;
   const categoryFilter = document.getElementById("jobCategoryFilter").value;
   const workDateFilter = document.getElementById("workDateFilter").value || legacySavedWorkDateFilter;
+  const workTimeFilter = document.getElementById("workTimeFilter").value;
   updateJobFilterOptions();
   const locationFilter = document.getElementById("locationFilter").value;
   const selectedTags = Array.from(document.querySelectorAll('input[name="tagFilter"]:checked')).map(input => input.value);
@@ -104,6 +105,7 @@ function renderJobList(resetLimit = false) {
         (!capacityFilter || getCapacityOptionValue(job.capacity) === capacityFilter) &&
         (!categoryFilter || (job.category || "other") === categoryFilter) &&
         matchesJobWorkDate(job, workDateFilter) &&
+        matchesJobWorkTime(job, workTimeFilter) &&
         (!locationFilter || jobMatchesLocationFilter(job.location, locationFilter)) &&
         (!salaryTypeFilter || getJobRewardUnit(job) === salaryTypeFilter) &&
         (!minimumSalary || (salaryTypeFilter && getJobPayAmount(job) >= minimumSalary)) &&
@@ -155,6 +157,7 @@ function renderJobList(resetLimit = false) {
     workDateFilter && (workDateFilter === "today" ? "今日の仕事"
       : workDateFilter === "weekend" ? "今週末の仕事"
         : `作業日: ${formatWorkDate(workDateFilter)}`),
+    workTimeFilter && `時間帯: ${document.getElementById("workTimeFilter").selectedOptions[0].text}`,
     capacityFilter && `募集人数: ${document.getElementById("capacityFilter").selectedOptions[0].text}`,
     salaryTypeFilter && `給与: ${document.getElementById("salaryTypeFilter").selectedOptions[0].text}`,
     minimumSalary && `最低給与: ${minimumSalary.toLocaleString()}円`,
@@ -305,6 +308,7 @@ function resetJobFilters() {
   });
   document.getElementById("advancedJobFilters").open = false;
   document.getElementById("workDateFilter").value = "";
+  document.getElementById("workTimeFilter").value = "";
   legacySavedWorkDateFilter = "";
   renderJobList();
 }
@@ -312,6 +316,17 @@ function resetJobFilters() {
 function setJobWorkDateFromInput() {
   legacySavedWorkDateFilter = "";
   renderJobList(true);
+}
+
+function matchesJobWorkTime(job, filter) {
+  if (!filter) return true;
+  const text = String(job.desired_datetime || "");
+  const source = text.match(/(\d{1,2}):(\d{2})/) || String(job.start_time || "").match(/(\d{1,2}):(\d{2})/);
+  if (!source) return false;
+  const hour = Number(source[1]);
+  if (filter === "morning") return hour >= 5 && hour < 12;
+  if (filter === "afternoon") return hour >= 12 && hour < 17;
+  return hour >= 17 || hour < 5;
 }
 
 function getJobSearchDates(job) {
