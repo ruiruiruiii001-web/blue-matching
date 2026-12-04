@@ -375,7 +375,10 @@ function getSeekerJobMatch(job, profile) {
 
   const minimumSalary = Number(profile.minimum_salary) || 0;
   const jobSalary = getJobPayAmount(job);
-  if (minimumSalary > 0 && jobSalary > 0) {
+  if (profilePayType &&
+      profilePayType === jobPayType &&
+      minimumSalary > 0 &&
+      jobSalary > 0) {
     maximumScore += 1;
     if (jobSalary >= minimumSalary) {
       score += 1;

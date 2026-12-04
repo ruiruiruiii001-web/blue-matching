@@ -4,9 +4,19 @@ const SEEKER_AVAILABILITY_NEVER_PROMPT_KEY = "blueMatchingAvailabilityNeverPromp
 const SEEKER_AVAILABILITY_LEGACY_DAILY_PROMPT_KEY = "blueMatchingAvailabilityDailyPrompt";
 const SEEKER_AVAILABILITY_LAST_PROMPTED_KEY = "blueMatchingAvailabilityLastPrompted";
 
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("seekerProfileForm");
+  form?.addEventListener("input", () => { seekerProfileFormDirty = true; });
+  form?.addEventListener("change", () => { seekerProfileFormDirty = true; });
+});
+
 async function saveSeekerProfile() {
   if (!currentUser || accountType !== "seeker") {
     promptLogin("プロフィールを保存するにはお仕事探しアカウントでログインしてください。");
+    return;
+  }
+  if (loadingAccountUserId === currentUser.id) {
+    alert("プロフィールを読み込み中です。完了してから保存してください。");
     return;
   }
 
@@ -16,6 +26,10 @@ async function saveSeekerProfile() {
     .map(value => value.trim())
     .filter(Boolean);
   const jobType = [...new Set([...selectedJobTypes, ...otherJobTypes])].join("、");
+  if (jobType.length > 100) {
+    alert("希望する仕事は合計100文字以内になるよう、選択数を減らすか内容を短くしてください。");
+    return;
+  }
   const selectedLicenses = getCheckedValues("seekerLic");
   const otherLicenses = document.getElementById("seekerOtherLicenses").value
     .split(/[,、，]/)
@@ -97,7 +111,7 @@ async function saveSeekerProfile() {
   const publicProfileRow = {
     user_id: currentUser.id,
     job_type: profile.jobType,
-    location: profile.location,
+    location: getCheckedLocationPreferences("seekerLocationPrefecture"),
     pay_type: profile.payType || null,
     minimum_salary: profile.minimumSalary,
     licenses: profile.licenses,
@@ -126,6 +140,7 @@ async function saveSeekerProfile() {
 
   seekerProfileData = profile;
   seekerProfileData.isPublic = isPublic;
+  seekerProfileFormDirty = false;
   applySeekerSalaryPreferences(profile);
   syncSeekerAvailabilityControl();
   const profileSavedMessage = document.getElementById("profileSavedMessage");
@@ -231,11 +246,10 @@ function syncSeekerAvailabilityControl() {
   }
   if (currentUser && accountType === "seeker") {
     const now = new Date();
-    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     seekerAvailabilityResetTimer = setTimeout(() => {
       seekerAvailabilityResetTimer = null;
       syncSeekerAvailabilityControl();
-    }, nextDay.getTime() - now.getTime() + 10);
+    }, getMillisecondsUntilJapanMidnight(now));
     if (seekerProfileData && !getSeekerAvailabilityNeverPrompt()) {
       const lastPromptedKey = `${SEEKER_AVAILABILITY_LAST_PROMPTED_KEY}:${currentUser.id}`;
       try {
@@ -358,10 +372,12 @@ function loadSeekerProfile(profile) {
     .join("、");
   updateSelectionDetails("seekerJobTypeOption");
   updateSelectionDetails("seekerLic");
+  seekerProfileFormDirty = false;
 }
 
     function clearSeekerProfileForm() {
       seekerProfileData = null;
+      seekerProfileFormDirty = false;
       document.getElementById("seekerName").value = "";
       document.getElementById("seekerJobType").value = "";
   setCheckedValues("seekerJobTypeOption", []);

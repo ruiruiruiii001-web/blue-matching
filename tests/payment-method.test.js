@@ -5,6 +5,20 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 
+test("seeker profile uses consistent pay types and protects public location", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const profile = fs.readFileSync(path.join(root, "scripts", "profile.js"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261204_seeker_profile_consistency.sql"), "utf8");
+
+  assert.match(html, /id="seekerPayType"[\s\S]*?<option value="completion">1回あたり（完了払い）<\/option>/);
+  assert.match(html, /id="seekerSearchPayType"[\s\S]*?<option value="completion">1回あたり（完了払い）<\/option>/);
+  assert.match(profile, /jobType\.length > 100/);
+  assert.match(profile, /location: getCheckedLocationPreferences\("seekerLocationPrefecture"\)/);
+  assert.match(profile, /seekerProfileFormDirty = false/);
+  assert.match(migration, /'completion'/);
+  assert.match(migration, /guard_seeker_public_profile_location/);
+});
+
 test("job form shows six required items and supports completion, hourly, or daily pay", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const jobs = fs.readFileSync(path.join(root, "scripts", "jobs.js"), "utf8");

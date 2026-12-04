@@ -18,6 +18,7 @@ let loadingAccountUserId = null;
 let activeDashboardView = "profile";
 let editingJobId = null;
 let jobMetadataSource = null;
+let seekerProfileFormDirty = false;
 let activeTab = "seeker";
 let activeSearchMode = "jobs";
 let currentUser = null;

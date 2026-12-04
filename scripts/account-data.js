@@ -40,7 +40,7 @@ async function loadAccountData(user) {
           availableDates: profileResult.data.available_dates || [],
           isPublic: profileResult.data.is_public
         };
-        if (!dashboardOpen) loadSeekerProfile(seekerProfileData);
+        if (!seekerProfileFormDirty) loadSeekerProfile(seekerProfileData);
       }
       syncSeekerAvailabilityControl();
       accountApplications = appsResult.data || [];

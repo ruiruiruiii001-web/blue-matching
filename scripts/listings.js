@@ -882,7 +882,10 @@ function getJobMatchDetails(job, profile) {
       reasons.push("希望給与区分が一致");
     }
   }
-  if (Number(profile.minimumSalary) > 0 && getJobPayAmount(job) > 0) {
+  if (profile.payType &&
+      getJobRewardUnit(job) === profile.payType &&
+      Number(profile.minimumSalary) > 0 &&
+      getJobPayAmount(job) > 0) {
     compared += 1;
     if (getJobPayAmount(job) >= Number(profile.minimumSalary)) {
       score += 1;
