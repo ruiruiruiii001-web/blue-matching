@@ -29,6 +29,7 @@ test("seeker profile uses consistent pay types and protects public location", ()
   assert.match(profile, /seekerHourlySalary/);
   assert.match(profile, /seekerDailySalary/);
   assert.match(profile, /seekerCompletionSalary/);
+  assert.match(profile, /JOB_TYPE_GROUPS\.flatMap/);
   const jobScript = fs.readFileSync(path.join(root, "scripts", "jobs.js"), "utf8");
   assert.match(jobScript, /inferJobWorkPreferences\(desiredDatetime, workDate\)/);
 });

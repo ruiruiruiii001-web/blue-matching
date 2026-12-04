@@ -41,6 +41,8 @@ test("guide shows each role's actual registration and job workflow", () => {
   assert.match(guest.body.innerHTML, /確定するまで作業を始めない/);
   assert.match(guest.body.innerHTML, /運営の審査後に公開/);
   assert.match(guest.body.innerHTML, /募集の管理/);
+  assert.match(guest.body.innerHTML, /タイトル・作業場所・依頼内容・希望日時・報酬/);
+  assert.doesNotMatch(guest.body.innerHTML, /写真は5枚/);
   assert.doesNotMatch(guest.body.innerHTML, /今日働ける方で絞り込む/);
   const seeker = createGuide("seeker");
   assert.doesNotMatch(seeker.body.innerHTML, /お仕事をお願いする方へ/);

@@ -258,15 +258,21 @@ function renderEmployerSeekerSearch(resetLimit = false) {
         const scoreDifference = rightMatch.score - leftMatch.score;
         if (scoreDifference !== 0) return scoreDifference;
       }
-      if (sortBy === "salary") {
-        const salaryDifference = (normalizeSalaryPreferences(right.salary_preferences, right.pay_type, right.minimum_salary)[getJobRewardUnit(matchedJob)] || 0) -
-          (normalizeSalaryPreferences(left.salary_preferences, left.pay_type, left.minimum_salary)[getJobRewardUnit(matchedJob)] || 0);
+      if (sortBy === "salary" && matchedJob) {
+        const rewardUnit = getJobRewardUnit(matchedJob);
+        const salaryDifference = (normalizeSalaryPreferences(right.salary_preferences, right.pay_type, right.minimum_salary)[rewardUnit] || 0) -
+          (normalizeSalaryPreferences(left.salary_preferences, left.pay_type, left.minimum_salary)[rewardUnit] || 0);
         if (salaryDifference !== 0) return salaryDifference;
       }
       return new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime();
     });
 
   count.innerText = `公開プロフィール ${filteredProfiles.length}人`;
+  const salarySort = document.getElementById("seekerSearchSort");
+  const salarySortOption = salarySort.querySelector('option[value="salary"]');
+  salarySortOption.disabled = !matchedJob;
+  salarySortOption.textContent = matchedJob ? "希望最低額が高い順" : "希望最低額が高い順（募集選択後）";
+  if (sortBy === "salary" && !matchedJob) salarySort.value = "match";
   const activeFilters = [
     keyword && `キーワード: ${keyword}`,
     location && `勤務地: ${location}`,

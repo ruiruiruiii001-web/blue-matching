@@ -368,9 +368,10 @@ function loadSeekerProfile(profile) {
   if (!profile) return;
   document.getElementById("seekerName").value = profile.name || "";
   const jobTypes = String(profile.jobType || "").split(/[,、，]/).map(value => value.trim()).filter(Boolean);
-  setCheckedValues("seekerJobTypeOption", jobTypes.filter(value => JOB_TYPE_OPTIONS.includes(value)));
+  const selectableJobTypes = JOB_TYPE_GROUPS.flatMap(([, options]) => options.map(String));
+  setCheckedValues("seekerJobTypeOption", jobTypes.filter(value => selectableJobTypes.includes(value)));
   document.getElementById("seekerJobType").value = jobTypes
-    .filter(value => !JOB_TYPE_OPTIONS.includes(value))
+    .filter(value => !selectableJobTypes.includes(value))
     .join("、");
 
   setLocationPreferences(profile.location || "");

@@ -130,12 +130,11 @@
       applicationJob = job;
       document.getElementById("jobTitle").textContent = job.title;
       document.getElementById("jobDetails").textContent = [
-        `カテゴリ: ${getWorkCategoryLabel(job.category)}`,
+        job.category && job.category !== "other" ? `カテゴリ: ${getWorkCategoryLabel(job.category)}` : "",
         job.desired_datetime ? `希望日時: ${job.desired_datetime}` : job.work_date ? `作業日: ${formatWorkDate(job.work_date)}` : "",
         job.location ? `勤務地: ${job.location}` : "",
-        job.salary ? `給与: ${job.salary}` : "",
-        `支払い方法: ${getPaymentMethodLabel(job.payment_method, job.payment_methods)}`,
-        job.duties ? `仕事内容:\n${job.duties}` : ""
+        job.salary ? `報酬: ${job.salary}` : "",
+        job.duties ? `依頼内容・条件:\n${job.duties}` : ""
       ].filter(Boolean).join("\n");
 
       const jobIsClosed = job.is_closed || Date.parse(job.expires_at || "") <= Date.now();
