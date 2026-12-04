@@ -280,7 +280,7 @@ function renderEmployerSeekerSearch(resetLimit = false) {
 
   const visibleProfiles = filteredProfiles.slice(0, displayLimitSeekers);
   results.innerHTML = visibleProfiles.map(profile => {
-    const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
+    const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
     const pay = profile.pay_type
       ? `${payTypeLabels[profile.pay_type] || "給与"}${profile.minimum_salary ? `・希望最低額 ${Number(profile.minimum_salary).toLocaleString()}円` : ""}`
       : "希望給与の指定なし";

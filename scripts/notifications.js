@@ -260,7 +260,7 @@ async function openApplicantPublicProfile(applicationId) {
     return;
   }
 
-  const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
+  const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
   const pay = data.pay_type
     ? `${payTypeLabels[data.pay_type] || "給与"}${data.minimum_salary ? `・希望最低額 ${Number(data.minimum_salary).toLocaleString()}円` : ""}`
     : "指定なし";

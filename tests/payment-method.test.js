@@ -17,6 +17,13 @@ test("seeker profile uses consistent pay types and protects public location", ()
   assert.match(profile, /seekerProfileFormDirty = false/);
   assert.match(migration, /'completion'/);
   assert.match(migration, /guard_seeker_public_profile_location/);
+  const shared = fs.readFileSync(path.join(root, "scripts", "shared.js"), "utf8");
+  assert.match(shared, /label: "お願いの受け方"/);
+  assert.match(shared, /label: "対応しやすい日"/);
+  assert.match(shared, /label: "対応しやすい時間帯"/);
+  assert.doesNotMatch(shared, /長期・常用|正社員/);
+  const jobScript = fs.readFileSync(path.join(root, "scripts", "jobs.js"), "utf8");
+  assert.match(jobScript, /inferJobWorkPreferences\(desiredDatetime, workDate\)/);
 });
 
 test("job form shows six required items and supports completion, hourly, or daily pay", () => {

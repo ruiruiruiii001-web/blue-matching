@@ -203,55 +203,37 @@ function getCheckedLocationPreferences(inputName) {
 const WORK_PREFERENCE_GROUPS = [
   {
     key: "employment",
-    label: "勤務形態",
-    reason: "希望する勤務形態が一致",
+    label: "お願いの受け方",
+    reason: "希望するお願いの受け方が一致",
     weight: 2,
     options: [
-      ["spot", "単発・スポット"], ["short_term", "短期（1〜3か月）"],
-      ["long_term", "長期・常用"], ["full_time", "正社員"],
-      ["contract", "契約社員"], ["part_time", "アルバイト・パート"],
-      ["outsourcing", "業務委託"]
+      ["scheduled", "日時が決まったお手伝い"],
+      ["consultation", "内容を聞いて相談したい"]
     ]
   },
   {
     key: "days",
-    label: "週の勤務日数",
-    reason: "週の勤務日数が一致",
+    label: "対応しやすい日",
+    reason: "対応しやすい日が一致",
     weight: 1,
     options: [
-      ["days_1", "週1日〜"], ["days_2_3", "週2〜3日"],
-      ["days_4_5", "週4〜5日"], ["days_6", "週6日"],
-      ["days_flexible", "勤務日数相談可"]
+      ["weekday", "平日"], ["weekend", "土日"],
+      ["days_flexible", "曜日は相談可"]
     ]
   },
   {
     key: "time",
-    label: "勤務時間帯",
-    reason: "勤務時間帯が一致",
+    label: "対応しやすい時間帯",
+    reason: "対応しやすい時間帯が一致",
     weight: 1,
     options: [
-      ["day", "日勤"], ["night", "夜勤"], ["early", "早朝"],
-      ["evening", "夕勤"], ["shift", "シフト制"],
-      ["time_flexible", "勤務時間相談可"]
+      ["morning", "午前"], ["afternoon", "午後"],
+      ["evening", "夕方・夜"], ["time_flexible", "時間は相談可"]
     ]
   }
 ];
 
-const ACTIVE_WORK_PREFERENCE_GROUPS = WORK_PREFERENCE_GROUPS.map(group => {
-  if (group.key === "employment") {
-    return {
-      ...group,
-      options: group.options.filter(([value]) => ["spot", "short_term"].includes(value))
-    };
-  }
-  if (group.key === "days") {
-    return {
-      ...group,
-      options: group.options.filter(([value]) => ["days_1", "days_2_3", "days_flexible"].includes(value))
-    };
-  }
-  return group;
-});
+const ACTIVE_WORK_PREFERENCE_GROUPS = WORK_PREFERENCE_GROUPS;
 
 const SEEKER_EXPERIENCE_LABELS = Object.freeze({
   "未経験（やる気あり）": "未経験",

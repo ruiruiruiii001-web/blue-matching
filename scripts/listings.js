@@ -12,7 +12,7 @@ function normalizeJobSearchText(value) {
 function jobMatchesKeyword(job, keyword) {
   const tokens = normalizeJobSearchText(keyword).split(" ").filter(Boolean);
   if (!tokens.length) return true;
-  const payTypeLabels = { hourly: "時給", daily: "日給", monthly: "月給" };
+  const payTypeLabels = { hourly: "時給", daily: "日給", completion: "1回あたり（完了払い）", monthly: "月給" };
   const fields = [
     job.title,
     job.location,
@@ -51,13 +51,13 @@ function renderJobList(resetLimit = false) {
   const favoritesOnly = document.getElementById("favoritesOnly").checked;
   const followedOnly = document.getElementById("followedOnly").checked;
   const hideApplied = document.getElementById("hideAppliedJobs").checked;
-  const capacityFilter = document.getElementById("capacityFilter").value;
-  const categoryFilter = document.getElementById("jobCategoryFilter").value;
+  const capacityFilter = "";
+  const categoryFilter = "";
   const workDateFilter = document.getElementById("workDateFilter").value || legacySavedWorkDateFilter;
   const workTimeFilter = document.getElementById("workTimeFilter").value;
   updateJobFilterOptions();
   const locationFilter = document.getElementById("locationFilter").value;
-  const selectedTags = Array.from(document.querySelectorAll('input[name="tagFilter"]:checked')).map(input => input.value);
+  const selectedTags = [];
   const salaryTypeFilter = document.getElementById("salaryTypeFilter").value;
   const minimumSalary = Number(document.getElementById("minimumSalary").value) || 0;
   const seekerProfile = seekerProfileData;
@@ -196,14 +196,14 @@ function renderJobList(resetLimit = false) {
         <div class="min-w-0 flex-1">
                         <div class="mb-3 flex flex-wrap gap-2">
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${isJobClosed(job) ? 'bg-gray-100 text-gray-500' : 'bg-emerald-50 text-emerald-700'}">${isJobClosed(job) ? '⛔ 募集終了' : '🟢 募集中'}</span>
-            <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">${escapeHtml(getWorkCategoryLabel(job.category))}</span>
+            ${job.category && job.category !== "other" ? `<span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">${escapeHtml(getWorkCategoryLabel(job.category))}</span>` : ""}
             ${job.desired_datetime ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(job.desired_datetime)}</span>` : job.work_date ? `<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">📅 ${escapeHtml(formatWorkDate(job.work_date))}</span>` : ""}
             ${job.moderation_status === "pending" ? '<span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">審査中・本人のみ表示</span>' : ""}
             ${job.moderation_status === "rejected" ? '<span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-800">審査結果を確認してください</span>' : ""}
             ${job.is_hidden ? '<span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-bold text-red-700">運営により非表示中</span>' : ''}
             ${renderAppliedBadge(job.id)}
 
-            ${job.capacity <= 0 ? '' : `<span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 uppercase">👥 募集人数 ${formatJobCapacity(job.capacity)}</span>`}
+            ${Number(job.capacity) > 1 ? `<span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 uppercase">👥 募集人数 ${formatJobCapacity(job.capacity)}</span>` : ""}
           </div>
                                       <h3 class="break-words text-lg font-extrabold leading-tight text-gray-900 sm:text-xl group-hover:text-blue-700 transition-colors">${escapeHtml(job.title)}</h3>
           ${renderEmployerProfileSummary(job.owner_id)}
@@ -515,10 +515,12 @@ function openModal(id) {
   document.getElementById("modalLocation").innerText = selectedJob.location ? `📍 ${selectedJob.location}` : "";
   document.getElementById("modalSalary").innerText = formatJobSalary(selectedJob);
   document.getElementById("modalCapacity").innerText = `募集人数: ${formatJobCapacity(selectedJob.capacity)}`;
-  document.getElementById("modalCapacity").classList.toggle("hidden", selectedJob.capacity <= 0);
+  document.getElementById("modalCapacity").classList.toggle("hidden", Number(selectedJob.capacity) <= 1);
   document.getElementById("modalDuties").innerText = selectedJob.duties || "特記事項なし";
   const workConditions = [];
-  workConditions.push(`<p><span class="font-bold">作業カテゴリ:</span> ${escapeHtml(getWorkCategoryLabel(selectedJob.category))}</p>`);
+  if (selectedJob.category && selectedJob.category !== "other") {
+    workConditions.push(`<p><span class="font-bold">作業カテゴリ:</span> ${escapeHtml(getWorkCategoryLabel(selectedJob.category))}</p>`);
+  }
   if (selectedJob.desired_datetime || selectedJob.work_date) {
     workConditions.push(`<p><span class="font-bold">希望日時:</span> ${escapeHtml(selectedJob.desired_datetime || formatWorkDate(selectedJob.work_date))}</p>`);
   }

@@ -14,14 +14,14 @@ function getCurrentJobFilters() {
   const filters = {
     keyword: document.getElementById("searchKeyword").value.trim(),
     openJobsOnly: document.getElementById("openJobsOnly").checked,
-    category: document.getElementById("jobCategoryFilter").value,
+    category: "",
     workDate: document.getElementById("workDateFilter").value || legacySavedWorkDateFilter,
     workTime: document.getElementById("workTimeFilter").value,
     location: document.getElementById("locationFilter").value,
-    capacity: document.getElementById("capacityFilter").value,
+    capacity: "",
     salaryType: document.getElementById("salaryTypeFilter").value,
     minimumSalary: Number(document.getElementById("minimumSalary").value) || 0,
-    tags: Array.from(document.querySelectorAll('input[name="tagFilter"]:checked')).map(input => input.value)
+    tags: []
   };
   return filters;
 }

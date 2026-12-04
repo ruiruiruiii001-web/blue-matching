@@ -435,7 +435,7 @@
               </span>
             </summary>
             <div class="px-4 pb-4">
-              <p class="mb-3 text-xs text-gray-600">勤務形態・週の勤務日数・勤務時間帯を設定できます。選択した条件は希望条件に合うおすすめ表示に使われます。</p>
+              <p class="mb-3 text-xs text-gray-600">現在の募集フォームでは使用しない旧募集向け項目です。</p>
               <div id="jobWorkPreferences" class="space-y-4"></div>
             </div>
           </details>
@@ -725,7 +725,7 @@
             </span>
           </summary>
           <div class="px-4 pb-4">
-            <p class="mb-3 text-xs text-gray-600">単発・短期のお仕事で希望する日数や時間帯を選ぶと、おすすめ順の参考になります。</p>
+            <p class="mb-3 text-xs text-gray-600">1回だけの依頼、継続対応、対応しやすい曜日・時間帯を選ぶと、おすすめ順の参考になります。</p>
             <div id="seekerWorkPreferences" class="space-y-4"></div>
           </div>
         </details>
@@ -858,6 +858,7 @@
                   <option value="">すべて</option>
                   <option value="hourly">時給</option>
                   <option value="daily">日給</option>
+                  <option value="completion">1回あたり（完了払い）</option>
                 </select>
               </label>
             </div>
@@ -911,7 +912,7 @@
           <input type="number" id="minimumSalary" min="0" step="1" oninput="renderJobList(true)" placeholder="例: 15000" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
           <span class="block text-xs text-gray-500 mt-1">最低額で絞る場合は給与区分も選択してください。</span>
         </label>
-        <label class="text-sm text-gray-700">
+        <label class="hidden text-sm text-gray-700">
           <span class="block mb-1">作業カテゴリ</span>
           <select id="jobCategoryFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
             <option value="">すべて</option>
@@ -923,14 +924,14 @@
             <option value="other">その他のお手伝い</option>
           </select>
         </label>
-        <fieldset class="text-sm text-gray-700">
+        <fieldset class="hidden text-sm text-gray-700">
           <legend class="mb-1">タグ（複数選択可）</legend>
           <p class="text-xs text-gray-500 mb-2">選んだタグのいずれかを含むお仕事を表示します。</p>
           <div id="tagFilterOptions" class="max-h-36 overflow-y-auto rounded border p-2 space-y-1">
             <p class="text-xs text-gray-400">タグはお仕事の読み込み後に表示されます。</p>
           </div>
         </fieldset>
-                <label class="text-sm text-gray-700">
+                <label class="hidden text-sm text-gray-700">
           <span class="block mb-1">募集人数</span>
           <select id="capacityFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
             <option value="">すべて</option>

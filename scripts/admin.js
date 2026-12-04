@@ -98,7 +98,7 @@ async function loadPendingJobs() {
         : ""
     ].filter(Boolean).join(" ");
     const details = [
-      `カテゴリ: ${getWorkCategoryLabel(job.category)}`,
+      job.category && job.category !== "other" ? `カテゴリ: ${getWorkCategoryLabel(job.category)}` : "",
       `希望日時: ${dateTime}`,
       `場所: ${job.location || "未設定"}`,
       `報酬: ${job.salary || "未設定"}`,
@@ -112,7 +112,7 @@ async function loadPendingJobs() {
       job.break_minutes !== null && job.break_minutes !== undefined && `休憩: ${job.break_minutes}分`,
       job.overtime_details && `残業: ${job.overtime_details}`,
       job.allowance_details && `手当・待遇: ${job.allowance_details}`,
-      job.work_preferences?.length && `勤務形態: ${getWorkPreferenceLabels(job.work_preferences).join("、")}`,
+      job.work_preferences?.length && `働き方: ${getWorkPreferenceLabels(job.work_preferences).join("、")}`,
       job.required_licenses?.length && `必須資格: ${job.required_licenses.join("、")}`,
       job.preferred_licenses?.length && `歓迎資格: ${job.preferred_licenses.join("、")}`,
       job.experience_requirement_details && `経験: ${job.experience_requirement_details}`,

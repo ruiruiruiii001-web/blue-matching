@@ -44,6 +44,30 @@ function getDesiredDatetimeValue() {
   return `${year}年${month}月${day}日 ${start}〜${end}`;
 }
 
+function inferJobWorkPreferences(desiredDatetime, workDate) {
+  const values = [];
+  if (String(desiredDatetime).includes("応相談")) {
+    values.push("employment:consultation", "days:days_flexible", "time:time_flexible");
+    return values;
+  }
+  values.push("employment:scheduled");
+  const date = new Date(`${workDate}T12:00:00`);
+  if (!Number.isNaN(date.getTime())) {
+    const day = date.getDay();
+    values.push(day === 0 || day === 6 ? "days:weekend" : "days:weekday");
+  }
+  const timeMatch = String(desiredDatetime).match(/(\d{1,2}):\d{2}/);
+  const hour = timeMatch ? Number(timeMatch[1]) : NaN;
+  if (Number.isFinite(hour)) {
+    values.push(hour >= 5 && hour < 12
+      ? "time:morning"
+      : hour >= 12 && hour < 17
+        ? "time:afternoon"
+        : "time:evening");
+  }
+  return values;
+}
+
 function setDesiredDatetimeValue(value) {
   const text = String(value || "");
   const dateMatch = text.match(/(20\d{2})年(\d{1,2})月(\d{1,2})日/) ||
@@ -326,7 +350,7 @@ async function publishJob() {
     end_time: endTime,
     break_minutes: breakMinutes,
     work_style: existingJob?.work_style || "regular",
-    work_preferences: existingJob?.work_preferences || [],
+    work_preferences: inferJobWorkPreferences(desiredDatetime, workDate),
     overtime_details: existingJob?.overtime_details || null,
     allowance_details: existingJob?.allowance_details || null,
     pay_condition_details: existingJob?.pay_condition_details || null,
