@@ -15,6 +15,10 @@ test("job search keeps keywords simple and moves location and sorting", () => {
   assert.match(html, /<summary[^>]*>絞り込み条件<\/summary>/);
   assert.ok(locationPosition > advancedPosition);
   assert.ok(sortPosition < listPosition);
+  const quickPosition = html.indexOf('data-quick-job-tag="未経験歓迎"');
+  const checkboxPosition = html.indexOf('id="openJobsOnly"');
+  assert.ok(quickPosition > advancedPosition);
+  assert.ok(checkboxPosition > advancedPosition);
 });
 
 test("guide and pilot notices stay accessible before search results without dropping safety advice", () => {
