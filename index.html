@@ -884,24 +884,6 @@
             <button type="button" data-quick-job-tag="まかないあり" aria-pressed="false" onclick="toggleQuickJobTag('まかないあり')" class="min-h-10 rounded-full border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-900 hover:bg-blue-100">まかないあり</button>
           </div>
         </fieldset>
-        <div class="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
-          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
-            <input type="checkbox" id="openJobsOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
-            🟢 募集中のみ表示
-          </label>
-          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
-            <input type="checkbox" id="favoritesOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
-            ⭐ お気に入りのみ表示
-          </label>
-          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
-            <input type="checkbox" id="followedOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
-            🏢 フォロー中の掲載者のみ表示
-          </label>
-          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
-            <input type="checkbox" id="hideAppliedJobs" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
-            🙈 応募中・応募済みを隠す
-          </label>
-        </div>
         <label class="text-sm text-gray-700">
           <span class="mb-1 block">勤務地</span>
           <select id="locationFilter" onchange="renderJobList(true)" class="w-full rounded-lg border px-3 py-2.5 text-base focus:ring-2 focus:ring-blue-500 outline-none">
@@ -964,6 +946,24 @@
             <option value="11">11名以上（超大型・大量募集）</option>
           </select>
         </label>
+        <div class="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
+            <input type="checkbox" id="openJobsOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
+            🟢 募集中のみ表示
+          </label>
+          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
+            <input type="checkbox" id="hideAppliedJobs" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
+            🙈 応募中・応募済みを隠す
+          </label>
+          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
+            <input type="checkbox" id="favoritesOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
+            ⭐ お気に入りのみ表示
+          </label>
+          <label class="flex min-h-11 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-gray-700">
+            <input type="checkbox" id="followedOnly" onchange="renderJobList(true)" class="h-4 w-4 rounded text-blue-600 focus:ring-blue-500">
+            🏢 フォロー中の掲載者のみ表示
+          </label>
+        </div>
           </div>
         </details>
 

@@ -18,7 +18,7 @@ test("job search keeps keywords simple and moves location and sorting", () => {
   const quickPosition = html.indexOf('data-quick-job-tag="未経験歓迎"');
   const checkboxPosition = html.indexOf('id="openJobsOnly"');
   assert.ok(quickPosition > advancedPosition);
-  assert.ok(checkboxPosition > advancedPosition);
+  assert.ok(checkboxPosition > html.indexOf('id="capacityFilter"'));
 
   const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
   assert.match(listings, /normalize\("NFKC"\)/);
