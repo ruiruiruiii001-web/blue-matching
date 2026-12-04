@@ -58,19 +58,6 @@ function renderJobList(resetLimit = false) {
   updateJobFilterOptions();
   const locationFilter = document.getElementById("locationFilter").value;
   const selectedTags = Array.from(document.querySelectorAll('input[name="tagFilter"]:checked')).map(input => input.value);
-  document.querySelectorAll("[data-quick-job-tag]").forEach(button => {
-    const tag = button.dataset.quickJobTag;
-    const selected = selectedTags.includes(tag);
-    const available = cachedJobs.some(job => getNormalizedJobTags(job.tags).includes(tag));
-    button.setAttribute("aria-pressed", String(selected));
-    button.disabled = !available;
-    button.classList.toggle("bg-blue-700", selected);
-    button.classList.toggle("text-white", selected);
-    button.classList.toggle("border-blue-700", selected);
-    button.classList.toggle("bg-white", !selected);
-    button.classList.toggle("text-blue-900", !selected);
-    button.classList.toggle("opacity-50", !available);
-  });
   const salaryTypeFilter = document.getElementById("salaryTypeFilter").value;
   const minimumSalary = Number(document.getElementById("minimumSalary").value) || 0;
   const seekerProfile = seekerProfileData;
@@ -374,15 +361,6 @@ function matchesJobWorkDate(jobOrDate, filter) {
     return dates.includes(getLocalDateISO(saturday)) || dates.includes(getLocalDateISO(sunday));
   }
   return dates.includes(filter);
-}
-
-function toggleQuickJobTag(tag) {
-  displayLimitJobs = 10;
-  const checkbox = Array.from(document.querySelectorAll('input[name="tagFilter"]'))
-    .find(input => input.value === tag);
-  if (!checkbox) return;
-  checkbox.checked = !checkbox.checked;
-  renderJobList();
 }
 
 function isJobClosed(job) {
