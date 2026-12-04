@@ -3,6 +3,20 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
+test("job search keeps keywords simple and moves location and sorting", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const sortPosition = html.indexOf('id="jobSort"');
+  const listPosition = html.indexOf('id="jobList"');
+  const locationPosition = html.indexOf('id="locationFilter"');
+  const advancedPosition = html.indexOf('id="advancedJobFilters"');
+
+  assert.match(html, />キーワード検索<\/h3>/);
+  assert.match(html, /🙈 応募中・応募済みを隠す/);
+  assert.match(html, /<summary[^>]*>絞り込み条件<\/summary>/);
+  assert.ok(locationPosition > advancedPosition);
+  assert.ok(sortPosition < listPosition);
+});
+
 test("guide and pilot notices stay accessible before search results without dropping safety advice", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const position = id => {

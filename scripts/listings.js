@@ -138,7 +138,7 @@ function renderJobList(resetLimit = false) {
     openJobsOnly && "募集中のみ",
     favoritesOnly && "お気に入り",
     followedOnly && "フォロー中の掲載者",
-    hideApplied && "応募済みを隠す",
+    hideApplied && "応募中・応募済みを隠す",
     locationFilter && `勤務地: ${locationFilter}`,
     categoryFilter && `カテゴリ: ${getWorkCategoryLabel(categoryFilter)}`,
     workDateFilter && (workDateFilter === "today" ? "今日の仕事"

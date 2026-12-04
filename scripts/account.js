@@ -606,16 +606,12 @@ function switchTab(tab) {
   const jobListSection = document.getElementById("jobListSection");
   const jobSearchPanel = document.getElementById("jobSearchPanel");
   const jobSearchTitle = document.getElementById("jobSearchTitle");
-  const jobSearchDescription = document.getElementById("jobSearchDescription");
   const jobList = document.getElementById("jobList");
   const jobCount = document.getElementById("jobCount");
   const tabEmployerBtn = document.getElementById("tabEmployerBtn");
   const tabSeekerBtn = document.getElementById("tabSeekerBtn");
   const isSeekerTab = tab === "seeker";
-  jobSearchTitle.innerText = isSeekerTab ? "おすすめのお仕事を条件で絞り込む" : "お仕事を検索・絞り込み";
-  jobSearchDescription.innerText = isSeekerTab
-    ? "並び替えで「おすすめ順」を選ぶと、プロフィールに登録した希望条件を参考に表示します。条件を選ぶとお仕事をさらに絞り込めます。"
-    : "キーワードや条件を指定して、希望に合うお仕事を探せます。";
+  jobSearchTitle.innerText = "キーワード検索";
 
   if (tab === "guest") {
     employerSection.classList.add("hidden");
