@@ -442,9 +442,9 @@
             <div class="mt-1 grid grid-cols-2 gap-2">
               <input id="jobSimplePayAmount" type="number" min="1" max="100000000" step="1" required aria-label="報酬額" placeholder="例: 3000" class="w-full rounded border px-3 py-2.5 text-sm">
               <select id="jobSimplePayType" required aria-label="報酬単位" class="w-full rounded border px-3 py-2.5 text-sm">
-                <option value="completion">1回あたり（完了払い）</option>
-                <option value="hourly">時給</option>
+                <option value="hourly" selected>時給</option>
                 <option value="daily">日給</option>
+                <option value="completion" disabled>1回あたり（完了払い）</option>
               </select>
             </div>
             <p id="jobMinimumWageNotice" role="alert" class="mt-2 hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-bold leading-relaxed text-amber-900"></p>
