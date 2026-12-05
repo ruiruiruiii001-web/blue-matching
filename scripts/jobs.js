@@ -25,29 +25,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  function getSelectedJobLane() {
-    return document.querySelector('input[name="jobLane"]:checked')?.value || "part_time";
-  }
-
-  function updateJobLaneUI() {
-    const outsourcing = getSelectedJobLane() === "outsourcing";
-    const payType = document.getElementById("jobSimplePayType");
-    payType.value = outsourcing ? "completion" : payType.value === "completion" ? "hourly" : payType.value;
-    [...payType.options].forEach(option => {
-      option.disabled = outsourcing ? option.value !== "completion" : option.value === "completion";
-    });
-    document.getElementById("jobOutsourcingNotice").hidden = !outsourcing;
-    document.getElementById("jobPartTimeVerification").hidden = outsourcing;
-    document.getElementById("jobOutsourcingWorkSetting").hidden = !outsourcing;
-    document.getElementById("jobBusinessVerificationUrl").required = !outsourcing;
-    document.getElementById("jobLaneConsentText").textContent = outsourcing
-      ? "お手伝い依頼は業務委託・請負として扱い、指揮命令を伴う雇用契約ではないこと、テスト運用中は支払いを当事者間で行うことに同意します *"
-      : "アルバイト求人では当サイトが雇用契約の当事者ではなく、応募取次・情報掲載のみを行うことに同意します *";
-    updateMinimumWageNotice();
-  }
-
   document.getElementById("jobLocation").addEventListener("input", updateJobWorkPrefecture);
 });
+
+function getSelectedJobLane() {
+  return document.querySelector('input[name="jobLane"]:checked')?.value || "part_time";
+}
+
+function updateJobLaneUI() {
+  const outsourcing = getSelectedJobLane() === "outsourcing";
+  const payType = document.getElementById("jobSimplePayType");
+  payType.value = outsourcing ? "completion" : payType.value === "completion" ? "hourly" : payType.value;
+  [...payType.options].forEach(option => {
+    option.disabled = outsourcing ? option.value !== "completion" : option.value === "completion";
+  });
+  document.getElementById("jobOutsourcingNotice").hidden = !outsourcing;
+  document.getElementById("jobPartTimeVerification").hidden = outsourcing;
+  document.getElementById("jobOutsourcingWorkSetting").hidden = !outsourcing;
+  document.getElementById("jobBusinessVerificationUrl").required = !outsourcing;
+  document.getElementById("jobLaneConsentText").textContent = outsourcing
+    ? "お手伝い依頼は業務委託・請負として扱い、指揮命令を伴う雇用契約ではないこと、テスト運用中は支払いを当事者間で行うことに同意します *"
+    : "アルバイト求人では当サイトが雇用契約の当事者ではなく、応募取次・情報掲載のみを行うことに同意します *";
+  updateMinimumWageNotice();
+}
 
 function updateDesiredDatetimeFields() {
   const consultation = document.getElementById("jobDesiredDateMode").value === "consultation";
