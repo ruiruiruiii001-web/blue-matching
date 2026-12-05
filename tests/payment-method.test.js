@@ -96,6 +96,8 @@ test("job form shows six required items and supports completion, hourly, or dail
   assert.match(html, /name="jobLane" value="part_time"/);
   assert.match(html, /name="jobLane" value="outsourcing"/);
   assert.match(html, /id="jobLaneFilter"/);
+  assert.match(html, /id="employerProfileVerificationUrl"/);
+  assert.match(jobs, /business_verification_url \\|\\| ""/);
 });
 
 test("desired date text is searchable without treating flexible text as an exact date", () => {

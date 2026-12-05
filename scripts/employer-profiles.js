@@ -3,12 +3,18 @@ let employerProfileLoadError = "";
 let employerProfileLoadedUserId = null;
 let employerProfilesSchemaReady = false;
 let employerProfilePhotoSchemaReady = null;
-const employerProfileColumns = "user_id, display_name, service_area, introduction, photo_url";
-const employerProfileBaseColumns = "user_id, display_name, service_area, introduction";
+let employerVerificationUrlSchemaReady = null;
+const employerProfileColumns = "user_id, display_name, service_area, introduction, photo_url, business_verification_url";
+const employerProfileBaseColumns = "user_id, display_name, service_area, introduction, business_verification_url";
 
 function isMissingEmployerProfilePhotoColumnError(error) {
   return ["42703", "PGRST204"].includes(error?.code) &&
     String(error.message || "").includes("photo_url");
+}
+
+function isMissingEmployerProfileVerificationUrlError(error) {
+  return ["42703", "PGRST204"].includes(error?.code) &&
+    String(error?.message || "").includes("business_verification_url");
 }
 
 async function uploadEmployerProfilePhoto(fileInput) {
@@ -69,6 +75,17 @@ async function loadEmployerPublicProfiles(userIds) {
   } else if (!result.error) {
     employerProfilePhotoSchemaReady = true;
   }
+  if (isMissingEmployerProfileVerificationUrlError(result.error)) {
+    employerVerificationUrlSchemaReady = false;
+    result = await supabaseClient
+      .from("employer_public_profiles")
+      .select(employerProfilePhotoSchemaReady === false
+        ? "user_id, display_name, service_area, introduction"
+        : "user_id, display_name, service_area, introduction, photo_url")
+      .in("user_id", ids);
+  } else if (!result.error) {
+    employerVerificationUrlSchemaReady = true;
+  }
   const { data, error } = result;
   if (error) {
     const schemaUnavailable = ["42P01", "PGRST205"].includes(error.code);
@@ -88,7 +105,7 @@ async function loadEmployerProfileForm() {
   setEmployerProfileStatus("プロフィールを読み込んでいます…");
   let result = await supabaseClient
     .from("employer_public_profiles")
-    .select("display_name, service_area, introduction, photo_url")
+    .select("display_name, service_area, introduction, photo_url, business_verification_url")
     .eq("user_id", currentUser.id)
     .maybeSingle();
   if (isMissingEmployerProfilePhotoColumnError(result.error)) {
@@ -96,11 +113,23 @@ async function loadEmployerProfileForm() {
     console.error("掲載者プロフィール写真用のデータベース移行が未適用です:", result.error);
     result = await supabaseClient
       .from("employer_public_profiles")
-      .select("display_name, service_area, introduction")
+      .select("display_name, service_area, introduction, business_verification_url")
       .eq("user_id", currentUser.id)
       .maybeSingle();
   } else if (!result.error) {
     employerProfilePhotoSchemaReady = true;
+  }
+  if (isMissingEmployerProfileVerificationUrlError(result.error)) {
+    employerVerificationUrlSchemaReady = false;
+    result = await supabaseClient
+      .from("employer_public_profiles")
+      .select(employerProfilePhotoSchemaReady === false
+        ? "display_name, service_area, introduction"
+        : "display_name, service_area, introduction, photo_url")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+  } else if (!result.error) {
+    employerVerificationUrlSchemaReady = true;
   }
   const { data, error } = result;
   if (currentUser?.id !== employerProfileLoadedUserId || !document.getElementById("employerProfileName")) return;
@@ -116,6 +145,7 @@ async function loadEmployerProfileForm() {
   document.getElementById("employerProfileName").value = data?.display_name || "";
   document.getElementById("employerProfileArea").value = data?.service_area || "";
   document.getElementById("employerProfileIntroduction").value = data?.introduction || "";
+  document.getElementById("employerProfileVerificationUrl").value = data?.business_verification_url || "";
   document.getElementById("employerProfilePhotoUrl").value = data?.photo_url || "";
   updateEmployerProfilePhotoPreview();
   if (employerProfilePhotoSchemaReady === false) {
@@ -138,8 +168,9 @@ async function saveEmployerProfile(event) {
   const displayName = document.getElementById("employerProfileName").value.trim();
   const serviceArea = document.getElementById("employerProfileArea").value.trim();
   const introduction = document.getElementById("employerProfileIntroduction").value.trim();
+  const verificationUrl = document.getElementById("employerProfileVerificationUrl").value.trim();
   const photoUrl = document.getElementById("employerProfilePhotoUrl").value.trim();
-  if (!displayName || displayName.length > 100 || serviceArea.length > 300 || introduction.length > 1000 || photoUrl.length > 2048) {
+  if (!displayName || displayName.length > 100 || serviceArea.length > 300 || introduction.length > 1000 || photoUrl.length > 2048 || verificationUrl.length > 500) {
     setEmployerProfileStatus("表示名・屋号は1〜100文字、対応地域は300文字、紹介文は1,000文字以内で入力してください。", "error", true);
     return;
   }
@@ -151,14 +182,28 @@ async function saveEmployerProfile(event) {
     user_id: userId,
     display_name: displayName,
     service_area: serviceArea,
-    introduction
+    introduction,
   };
+  if (employerVerificationUrlSchemaReady !== false) {
+    profileRow.business_verification_url = verificationUrl || null;
+  }
   if (employerProfilePhotoSchemaReady !== false) profileRow.photo_url = photoUrl;
   let result = await supabaseClient
     .from("employer_public_profiles")
     .upsert(profileRow, { onConflict: "user_id" })
     .select(employerProfilePhotoSchemaReady === false ? employerProfileBaseColumns : employerProfileColumns)
     .single();
+  if (isMissingEmployerProfileVerificationUrlError(result.error)) {
+    employerVerificationUrlSchemaReady = false;
+    delete profileRow.business_verification_url;
+    result = await supabaseClient
+      .from("employer_public_profiles")
+      .upsert(profileRow, { onConflict: "user_id" })
+      .select(employerProfilePhotoSchemaReady === false
+        ? "user_id, display_name, service_area, introduction"
+        : "user_id, display_name, service_area, introduction, photo_url")
+      .single();
+  }
   if (isMissingEmployerProfilePhotoColumnError(result.error)) {
     employerProfilePhotoSchemaReady = false;
     setEmployerProfileStatus("写真を保存するには、README記載の20261117_add_employer_profile_photo.sqlをSupabaseで実行してください。", "warning", true);
@@ -194,5 +239,6 @@ function renderEmployerProfileDetails(userId) {
       <h3 class="font-bold text-gray-900">${escapeHtml(profile.display_name)}</h3>
       ${profile.service_area ? `<p class="mt-2 text-sm text-gray-700"><span class="font-bold">対応地域:</span> ${escapeHtml(profile.service_area)}</p>` : ""}
       ${profile.introduction ? `<p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700">${escapeHtml(profile.introduction)}</p>` : ""}
+      ${profile.business_verification_url ? `<a href="${escapeHtml(profile.business_verification_url)}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-bold text-blue-700 underline">店舗・企業情報</a>` : ""}
     </section>`;
 }

@@ -571,6 +571,9 @@ function openEmployerJobForm() {
   document.getElementById("cancelEditButton").classList.remove("hidden");
   document.getElementById("cancelEditButton").innerText = "キャンセル";
   document.getElementById("employerJobForm").classList.remove("hidden");
+  const employerProfile = getEmployerPublicProfile(currentUser.id);
+  document.getElementById("jobBusinessVerificationUrl").value =
+    employerProfile?.business_verification_url || "";
   document.getElementById("myPageOverlayContent").scrollTop = 0;
   document.getElementById("jobTitle").focus({ preventScroll: true });
 }
