@@ -35,10 +35,15 @@ function getSelectedJobLane() {
 function updateJobLaneUI() {
   const outsourcing = getSelectedJobLane() === "outsourcing";
   const payType = document.getElementById("jobSimplePayType");
-  payType.value = outsourcing ? "completion" : payType.value === "completion" ? "hourly" : payType.value;
   [...payType.options].forEach(option => {
     option.disabled = outsourcing ? option.value !== "completion" : option.value === "completion";
   });
+  const nextValue = outsourcing
+    ? "completion"
+    : payType.value === "completion" || !payType.value
+      ? "hourly"
+      : payType.value;
+  payType.value = nextValue;
   document.getElementById("jobOutsourcingNotice").hidden = !outsourcing;
   document.getElementById("jobPartTimeVerification").hidden = outsourcing;
   document.getElementById("jobOutsourcingWorkSetting").hidden = !outsourcing;
