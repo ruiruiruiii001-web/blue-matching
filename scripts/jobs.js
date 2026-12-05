@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll('input[name="jobLane"]').forEach(input => {
     input.addEventListener("change", updateJobLaneUI);
   });
-  updateJobLaneUI();
   ["jobDesiredDateMode", "jobDesiredDate", "jobDesiredStartTime", "jobDesiredEndTime"]
     .forEach(id => document.getElementById(id).addEventListener("change", () => {
       updateDesiredDatetimeFields();
@@ -615,7 +614,8 @@ function cancelJobEdit() {
   payTypeSelect.value = "";
   document.getElementById("jobPayAmount").value = "";
   document.getElementById("jobSimplePayAmount").value = "";
-  document.getElementById("jobSimplePayType").value = "completion";
+  document.getElementById("jobSimplePayType").value = "hourly";
+  updateJobLaneUI();
   document.getElementById("jobTermsConsent").checked = false;
   document.getElementById("jobMinimumWageNotice").classList.add("hidden");
   document.getElementById("jobPayAmountMax").value = "";
