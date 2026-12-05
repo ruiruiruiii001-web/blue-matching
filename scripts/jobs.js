@@ -37,6 +37,9 @@ document.addEventListener("DOMContentLoaded", () => {
       option.disabled = outsourcing ? option.value !== "completion" : option.value === "completion";
     });
     document.getElementById("jobOutsourcingNotice").hidden = !outsourcing;
+    document.getElementById("jobPartTimeVerification").hidden = outsourcing;
+    document.getElementById("jobOutsourcingWorkSetting").hidden = !outsourcing;
+    document.getElementById("jobBusinessVerificationUrl").required = !outsourcing;
     document.getElementById("jobLaneConsentText").textContent = outsourcing
       ? "お手伝い依頼は業務委託・請負として扱い、指揮命令を伴う雇用契約ではないこと、テスト運用中は支払いを当事者間で行うことに同意します *"
       : "アルバイト求人では当サイトが雇用契約の当事者ではなく、応募取次・情報掲載のみを行うことに同意します *";
@@ -179,7 +182,7 @@ async function updateMinimumWageNotice() {
 }
 
 async function fetchJobs() {
-  const jobColumns = 'id, title, location, salary, duties, desired_datetime, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, reward_unit, job_lane, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, work_prefecture, payment_method, payment_methods, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
+  const jobColumns = 'id, title, location, salary, duties, desired_datetime, capacity, work_style, work_preferences, start_time, end_time, break_minutes, overtime_details, allowance_details, pay_type, reward_unit, job_lane, business_verification_url, work_setting, pay_amount, pay_amount_max, pay_condition_details, required_licenses, preferred_licenses, experience_requirement, experience_requirement_details, tags, image_url, image_urls, category, work_date, work_prefecture, payment_method, payment_methods, moderation_status, moderation_note, owner_id, is_closed, is_hidden, hidden_reason, expires_at, created_at, updated_at';
   const legacyJobColumns = jobColumns.replace(", image_urls", "");
   const pageSize = 1000;
   const loadPages = async columns => {
@@ -258,6 +261,8 @@ async function publishJob() {
     : cachedJobs.find(job => String(job.id) === String(editingJobId)));
   const workCategory = existingJob?.category || "other";
   const jobLane = getSelectedJobLane();
+  const businessVerificationUrl = document.getElementById("jobBusinessVerificationUrl").value.trim();
+  const workSetting = document.querySelector('input[name="jobWorkSetting"]:checked')?.value || "public_place";
   updateDesiredDatetimeFields();
   const desiredDatetime = document.getElementById("jobDesiredDatetime").value.trim();
   const workDate = getJobExpiryDate(desiredDatetime);
@@ -270,6 +275,15 @@ async function publishJob() {
   const simplePayType = document.getElementById("jobSimplePayType").value;
   if (jobLane === "outsourcing" && simplePayType !== "completion") {
     alert("お手伝い依頼は1件あたり（完了払い）で登録してください。");
+    return;
+  }
+  if (jobLane === "part_time" && (!businessVerificationUrl || !/^https:\/\//i.test(businessVerificationUrl))) {
+    alert("アルバイト求人には店舗・企業の公式サイトまたはGoogleマップURLを入力してください。");
+    return;
+  }
+  const riskyJobWarnings = getBlockedContentWarnings(`${title} ${duties}`);
+  if (riskyJobWarnings.length) {
+    alert(`危険な取引につながる表現（${riskyJobWarnings.join("・")}）があります。内容を修正してください。`);
     return;
   }
   const payType = simplePayType === "hourly" ? "hourly" : "daily";
@@ -382,6 +396,8 @@ async function publishJob() {
     pay_type: payType,
     reward_unit: simplePayType,
     job_lane: jobLane,
+    business_verification_url: jobLane === "part_time" ? businessVerificationUrl : null,
+    work_setting: jobLane === "outsourcing" ? workSetting : "shop_workplace",
     pay_amount: payAmount,
     pay_amount_max: null,
     start_time: startTime,
@@ -461,6 +477,8 @@ function editJob(id) {
     : "part_time";
   document.querySelector(`input[name="jobLane"][value="${lane}"]`).checked = true;
   updateJobLaneUI();
+  document.getElementById("jobBusinessVerificationUrl").value = job.business_verification_url || "";
+  document.querySelector(`input[name="jobWorkSetting"][value="${job.work_setting || "public_place"}"]`)?.click();
   setDesiredDatetimeValue(job.desired_datetime ||
     (job.work_date ? `${job.work_date} 00:00〜23:59` : ""));
   setCheckedValues("jobPaymentMethod", Array.isArray(job.payment_methods) && job.payment_methods.length
@@ -561,6 +579,8 @@ function cancelJobEdit() {
   document.getElementById("jobTitle").value = "";
   document.getElementById("jobWorkCategory").value = "";
   document.querySelector('input[name="jobLane"][value="part_time"]').checked = true;
+  document.getElementById("jobBusinessVerificationUrl").value = "";
+  document.querySelector('input[name="jobWorkSetting"][value="public_place"]').checked = true;
   updateJobLaneUI();
   document.getElementById("jobDesiredDateMode").value = "specific";
   document.getElementById("jobDesiredDate").value = "";

@@ -318,6 +318,18 @@
               <span><span class="block font-bold">お手伝い依頼</span><span class="block text-xs leading-5 text-gray-600">成果に対する1件の固定報酬です。テスト運用中は当事者間で支払い、エスクロー決済は未対応です。</span></span>
             </label>
           </fieldset>
+          <div id="jobPartTimeVerification" class="rounded-lg border border-blue-200 bg-blue-50 p-3">
+            <label class="block text-sm font-bold text-blue-950">店舗・企業の公式サイトまたはGoogleマップURL <span class="text-red-500">*</span>
+              <input id="jobBusinessVerificationUrl" type="url" maxlength="500" placeholder="https://www.google.com/maps/..." class="mt-1 w-full rounded border bg-white px-3 py-2.5 text-sm">
+            </label>
+            <p class="mt-2 text-xs leading-5 text-blue-900">運営が実在店舗・事業内容を確認してから公開します。実在確認できないURLや個人SNSだけでは承認されません。</p>
+          </div>
+          <fieldset id="jobOutsourcingWorkSetting" hidden class="rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <legend class="px-1 text-sm font-bold text-amber-950">作業場所の種類 <span class="text-red-500">*</span></legend>
+            <label class="mt-2 block"><input type="radio" name="jobWorkSetting" value="public_place" checked> 公共の場所・駅・コンビニ・店舗周辺</label>
+            <label class="mt-2 block"><input type="radio" name="jobWorkSetting" value="shop_workplace"> 店舗・事業所</label>
+            <p class="mt-2 text-xs text-amber-900">テスト運用中、個人宅内での作業は募集できません。初回利用時や単独作業は、人目のある場所での受け渡し・集合を推奨します。</p>
+          </fieldset>
           <div class="flex items-center gap-2 border-b border-blue-100 pb-2"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-black text-white">1</span><h3 class="text-base font-black text-gray-900">基本情報</h3><span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">必須あり</span></div>
           <div>
             <label class="block text-sm font-medium mb-1">募集タイトル <span class="text-red-500">*</span></label>

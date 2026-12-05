@@ -222,8 +222,14 @@ async function sendApplicationMessage(applicationId, button) {
     return;
   }
   const safetyWarnings = getSuspiciousContentWarnings(body);
+  const blockedWarnings = getBlockedContentWarnings(body);
+  if (blockedWarnings.length) {
+    status.innerText = `送信できません: ${blockedWarnings.join("・")}はサイト内メッセージで共有できません。`;
+    status.className = "mt-2 text-sm text-red-700";
+    return;
+  }
   if (safetyWarnings.length &&
-      !window.confirm(`注意が必要な表現（${safetyWarnings.join("・")}）が含まれています。個人情報・口座情報は送らず、外部連絡先や送金の要求に応じないでください。それでも送信しますか？`)) {
+      !window.confirm(`注意が必要な表現（${safetyWarnings.join("・")}）が含まれています。送金要求などに応じないでください。それでも送信しますか？`)) {
     return;
   }
 

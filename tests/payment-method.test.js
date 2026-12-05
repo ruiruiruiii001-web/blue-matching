@@ -19,6 +19,8 @@ test("pilot application integrity preserves chat history and state transitions",
   assert.match(employer, /blockUser/);
   assert.match(notifications, /blockUser/);
   assert.match(listings, /salarySortOption\.disabled = !salaryTypeFilter/);
+  const accountData = fs.readFileSync(path.join(root, "scripts", "account-data.js"), "utf8");
+  assert.match(accountData, /getBlockedContentWarnings\(body\)/);
 });
 
 test("seeker profile uses consistent pay types and protects public location", () => {

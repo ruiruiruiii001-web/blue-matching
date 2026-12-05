@@ -171,6 +171,17 @@ function getSuspiciousContentWarnings(value) {
   return patterns.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
 }
 
+function getBlockedContentWarnings(value) {
+  const text = String(value || "").normalize("NFKC").toLocaleLowerCase();
+  const patterns = [
+    [/line(\s*id)?|ライン|telegram|テレグラム|@[a-z0-9_.-]{2,}/i, "外部連絡先"],
+    [/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|0[0-9()-]{8,}/i, "メールアドレス・電話番号"],
+    [/口座番号|銀行口座|振込先/i, "口座情報"],
+    [/荷物を受け取るだけ|受け子|先払い|前払い|ギフトカード|暗号資産|現金を受け取って渡す/i, "危険な取引表現"]
+  ];
+  return patterns.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
+}
+
 function formatWorkDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   if (!match) return "";
