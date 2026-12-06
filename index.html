@@ -853,26 +853,28 @@
             <h3 class="text-base font-bold text-blue-900">プロフィールから働ける人を探す</h3>
             <p class="mt-1 text-sm leading-relaxed text-blue-800">プロフィール公開に同意した方だけが表示されます。氏名・電話番号・メールアドレスは表示されません。</p>
           </div>
-          <label for="seekerSearchJob" class="mb-2 block text-sm font-bold text-gray-700">比較の基準にする自分の募集</label>
-          <select id="seekerSearchJob" onchange="renderEmployerSeekerSearch(true)" class="mb-2 w-full rounded-xl border border-blue-300 bg-white px-4 py-3 text-base shadow-sm outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="">お仕事を選ぶとマッチ度順に表示</option>
-          </select>
-          <p class="mb-4 text-xs leading-relaxed text-gray-600">希望する仕事・地域・報酬条件の一致度を目安として並べます。経験・資格は参考情報として表示し、順位の判定には使いません。</p>
           <label for="seekerSearchKeyword" class="mb-2 block text-sm font-bold text-gray-700">キーワード</label>
           <input type="search" id="seekerSearchKeyword" oninput="renderEmployerSeekerSearch(true)" placeholder="希望する仕事・地域・資格・経験などで検索" class="mb-4 w-full rounded-xl border border-blue-300 bg-white px-4 py-3 text-base shadow-sm outline-none focus:ring-2 focus:ring-blue-500">
-          <label class="mb-4 block text-sm font-bold text-gray-700">
-            <span class="mb-1 block">希望勤務地</span>
-            <select id="seekerSearchLocation" onchange="renderEmployerSeekerSearch(true)" class="w-full rounded-lg border px-3 py-2.5 text-base font-normal focus:ring-2 focus:ring-blue-500 outline-none">
-              <option value="">すべての勤務地</option>
-            </select>
-          </label>
-          <label class="mb-4 flex min-h-14 items-center gap-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950">
-            <input type="checkbox" id="seekerSearchAvailableOnly" onchange="renderEmployerSeekerSearch(true)" class="h-5 w-5 shrink-0 rounded text-emerald-700 focus:ring-emerald-600">
-            <span><span class="block">今日働ける人だけ表示</span><span class="mt-0.5 block text-xs font-normal text-emerald-800">マイページで「今日は働けます」を設定した方が対象です。</span></span>
-          </label>
           <details class="rounded-xl border border-blue-200 bg-white">
             <summary class="cursor-pointer select-none rounded-xl px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-100">絞り込み条件</summary>
             <div class="grid grid-cols-1 gap-3 border-t border-blue-100 p-4 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label for="seekerSearchJob" class="mb-2 block text-sm font-bold text-gray-700">比較の基準にする自分の募集</label>
+                <select id="seekerSearchJob" onchange="renderEmployerSeekerSearch(true)" class="w-full rounded-xl border border-blue-300 bg-white px-4 py-3 text-base shadow-sm outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">お仕事を選ぶとマッチ度順に表示</option>
+                </select>
+                <p class="mt-2 text-xs leading-relaxed text-gray-600">希望する仕事・地域・報酬条件の一致度を目安として並べます。経験・資格は参考情報として表示し、順位の判定には使いません。</p>
+              </div>
+              <label class="text-sm text-gray-700">
+                <span class="mb-1 block">希望勤務地</span>
+                <select id="seekerSearchLocation" onchange="renderEmployerSeekerSearch(true)" class="w-full rounded-lg border px-3 py-2.5 text-base font-normal focus:ring-2 focus:ring-blue-500 outline-none">
+                  <option value="">すべての勤務地</option>
+                </select>
+              </label>
+              <label class="flex min-h-14 items-center gap-3 self-end rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950">
+                <input type="checkbox" id="seekerSearchAvailableOnly" onchange="renderEmployerSeekerSearch(true)" class="h-5 w-5 shrink-0 rounded text-emerald-700 focus:ring-emerald-600">
+                <span><span class="block">今日働ける人だけ表示</span><span class="mt-0.5 block text-xs font-normal text-emerald-800">マイページで「今日は働けます」を設定した方が対象です。</span></span>
+              </label>
               <fieldset class="text-sm text-gray-700">
                 <legend class="mb-1">保有資格（複数選択可）</legend>
                 <p class="mb-2 text-xs text-gray-500">選んだ資格のいずれかを持つお仕事探しの方を表示します。</p>

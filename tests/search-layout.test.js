@@ -84,6 +84,14 @@ test("employer people search uses the same panel and card-list structure as job 
   assert.ok(html.indexOf('id="employerSeekerSearchResults"') > searchPanelClose);
   assert.ok(html.indexOf('id="employerSeekerSearchResults"') < html.indexOf('id="jobList"'));
   assert.equal((html.match(/id="jobLaneFilter"/g) || []).length, 1);
+  const seekerPanel = html.slice(html.indexOf('id="employerSeekerSearch"'), html.indexOf('id="jobSearchControls"'));
+  const filtersStart = seekerPanel.indexOf("<details");
+  assert.ok(filtersStart > seekerPanel.indexOf('id="seekerSearchKeyword"'));
+  assert.ok(seekerPanel.indexOf('id="seekerSearchJob"') > filtersStart);
+  assert.ok(seekerPanel.indexOf('id="seekerSearchLocation"') > filtersStart);
+  assert.ok(seekerPanel.indexOf('id="seekerSearchAvailableOnly"') > filtersStart);
+  assert.ok(seekerPanel.indexOf('id="seekerSearchExperience"') > filtersStart);
+  assert.ok(seekerPanel.indexOf('id="seekerSearchPayType"') > filtersStart);
 
   const seekerSearch = fs.readFileSync(path.join(__dirname, "..", "scripts", "employer-seeker-search.js"), "utf8");
   assert.match(seekerSearch, /seekerSearchResults\?\.classList\.toggle\("hidden", !isPeopleSearch\)/);
