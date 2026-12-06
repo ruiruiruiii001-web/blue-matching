@@ -242,7 +242,7 @@
             <button type="button" onclick="document.getElementById('pilotLinePrompt').classList.add('hidden')" class="ml-2 min-h-10 px-2 text-sm underline">閉じる</button>
           </div>
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <h3 class="text-lg font-bold text-blue-600">掲載中のお仕事</h3>
+            <h3 class="text-lg font-bold text-blue-600">募集中のお仕事</h3>
             <button type="button" onclick="openEmployerJobForm()" class="min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">＋ お仕事を新規投稿</button>
           </div>
           <div id="employerDashboardJobs" class="space-y-3 text-sm"></div>
@@ -815,6 +815,13 @@
 
         <!-- お仕事一覧 -->
         <section id="jobListSection" class="h-fit order-first md:col-span-2">
+          <div id="jobPostingCta" class="mb-5 flex flex-col gap-3 rounded-xl border border-blue-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="font-bold text-gray-900">お仕事を掲載したい方へ</p>
+              <p class="mt-1 text-xs leading-5 text-gray-600">掲載には「お仕事をお願いする方」アカウントが必要です。求職者アカウントから種類は変更できません。掲載者でログイン中ならボタンから投稿フォームを開けます。新しい募集は運営の審査後に公開されます。</p>
+            </div>
+            <a href="signup.html?accountType=employer" onclick="handleJobPostingCta(event)" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">募集を掲載する</a>
+          </div>
           <div class="mb-3">
             <div class="flex flex-wrap justify-between items-center gap-3">
               <h2 id="jobListTitle" class="text-xl font-black text-gray-800">お仕事一覧</h2>

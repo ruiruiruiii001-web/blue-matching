@@ -21,9 +21,10 @@ function renderEmployerDashboard() {
   const expiryBanner = expiringJobs.length
     ? `<p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">⚠️ 掲載終了が近い、または終了したお仕事が${expiringJobs.length}件あります。</p>`
     : "";
+  const activeJobs = ownedJobs.filter(job => !isJobClosed(job));
+  const endedJobs = ownedJobs.filter(job => isJobClosed(job));
 
-  container.innerHTML = expiryBanner + (ownedJobs.length
-    ? ownedJobs.map(job => `
+  const renderOwnedJob = job => `
       <article class="bg-white rounded-2xl border border-gray-100 shadow-sm mb-4 transition-all hover:border-blue-200 group overflow-hidden">
         <div class="flex">
           ${getJobImages(job)[0] ? `
@@ -60,14 +61,27 @@ function renderEmployerDashboard() {
               <div class="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
                 <button type="button" onclick="editJob(${job.id})" class="min-h-10 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">編集</button>
                 ${!PILOT_MODE ? `<button type="button" onclick="duplicateJob(${job.id})" class="min-h-10 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">複製</button>` : ""}
-                <button type="button" onclick="toggleJobClosed(${job.id})" class="min-h-10 rounded-lg bg-gray-50 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors">${job.is_closed ? "募集を再開" : "募集を終了"}</button>
+                ${isJobExpired(job)
+                  ? ""
+                  : `<button type="button" onclick="toggleJobClosed(${job.id})" class="min-h-10 rounded-lg bg-gray-50 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors">${job.is_closed ? "募集を再開" : "募集を終了"}</button>`}
               </div>
             </div>
           </div>
         </div>
       </article>
-    `).join("")
-    : '<div class="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200"><p class="text-xs text-gray-400">掲載中のお仕事はまだありません。</p></div>');
+    `;
+
+  const activeJobCards = activeJobs.length
+    ? activeJobs.map(renderOwnedJob).join("")
+    : '<div class="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200"><p class="text-xs text-gray-400">現在、募集中のお仕事はありません。</p></div>';
+  const endedJobArchive = endedJobs.length
+    ? `<details class="mt-5 rounded-xl border border-gray-200 bg-gray-50">
+        <summary class="cursor-pointer px-4 py-3 text-sm font-bold text-gray-700">終了した募集（${endedJobs.length}件）</summary>
+        <div class="border-t border-gray-200 p-3">${endedJobs.map(renderOwnedJob).join("")}</div>
+      </details>`
+    : "";
+
+  container.innerHTML = expiryBanner + activeJobCards + endedJobArchive;
 
   const applicationCount = document.getElementById("employerApplicationCount");
   const applicationsStatus = document.getElementById("employerApplicationsStatus");

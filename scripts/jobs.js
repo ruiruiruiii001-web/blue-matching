@@ -578,6 +578,12 @@ function openEmployerJobForm() {
   document.getElementById("jobTitle").focus({ preventScroll: true });
 }
 
+function handleJobPostingCta(event) {
+  if (!currentUser || accountType !== "employer") return;
+  event.preventDefault();
+  openEmployerJobForm();
+}
+
 function cancelJobEdit() {
   editingJobId = null;
   jobMetadataSource = null;

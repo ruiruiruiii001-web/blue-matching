@@ -49,14 +49,30 @@ test("guide and pilot notices stay accessible before search results without drop
   assert.match(html, /"@type": "WebSite"/);
 });
 
-test("sample jobs appear in the normal result list without application actions", () => {
+test("job posting CTA guides visitors to employer signup and existing employers to the form", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /id="jobPostingCta"/);
+  assert.match(html, /href="signup\.html\?accountType=employer"/);
+  assert.match(html, /onclick="handleJobPostingCta\(event\)"/);
+
+  const signup = fs.readFileSync(path.join(__dirname, "..", "scripts", "signup.js"), "utf8");
+  assert.match(signup, /get\("accountType"\) === "employer"/);
+
+  const jobs = fs.readFileSync(path.join(__dirname, "..", "scripts", "jobs.js"), "utf8");
+  assert.match(jobs, /function handleJobPostingCta\(event\)/);
+  assert.match(jobs, /openEmployerJobForm\(\);/);
+
   const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
-  assert.equal((listings.match(/is_sample: true/g) || []).length, 2);
-  assert.match(listings, /const listingJobs = \[\.\.\.cachedJobs, \.\.\.SAMPLE_JOBS\]/);
-  assert.match(listings, /job\.is_sample \? "見本 応募不可" : ""/);
-  assert.match(listings, /jobCount\.innerText = `求人 \$\{filteredJobs\.length\}件\$\{filteredJobs\.some\(job => job\.is_sample\)/);
-  assert.match(listings, /aria-label="\$\{escapeHtml\(job\.title\)\}（見本・応募不可）"/);
-  assert.match(listings, /見本のため詳細・応募不可/);
-  assert.match(listings, /!isSample && !PILOT_MODE/);
-  assert.match(listings, /!isSample && activeTab === "employer"/);
+  assert.doesNotMatch(listings, /SAMPLE_JOBS|is_sample/);
+});
+
+test("ended jobs are kept in a collapsed employer archive and excluded from the public list", () => {
+  const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
+  assert.match(listings, /!isJobClosed\(job\) &&\s+!job\.is_hidden/);
+
+  const dashboard = fs.readFileSync(path.join(__dirname, "..", "scripts", "employer-dashboard.js"), "utf8");
+  assert.match(dashboard, /const activeJobs = ownedJobs\.filter\(job => !isJobClosed\(job\)\)/);
+  assert.match(dashboard, /const endedJobs = ownedJobs\.filter\(job => isJobClosed\(job\)\)/);
+  assert.match(dashboard, /<details class="mt-5[^"]*">/);
+  assert.match(dashboard, /終了した募集（\$\{endedJobs\.length\}件）/);
 });

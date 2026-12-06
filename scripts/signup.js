@@ -106,6 +106,9 @@ async function submitSignup(event) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (new URLSearchParams(window.location.search).get("accountType") === "employer") {
+    document.getElementById("signupAccountType").value = "employer";
+  }
   const siteKey = document.querySelector('meta[name="cloudflare-turnstile-sitekey"]').content.trim();
   if (!siteKey) {
     setSignupStatus("新規登録の安全対策を準備中です。設定完了までお待ちください。", true);
