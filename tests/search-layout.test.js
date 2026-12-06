@@ -48,3 +48,17 @@ test("guide and pilot notices stay accessible before search results without drop
   assert.match(html, /property="og:site_name" content="スキマチ！"/);
   assert.match(html, /"@type": "WebSite"/);
 });
+
+test("sample jobs are clearly labeled examples and cannot be applied to", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf('<section id="sampleJobs"');
+  const end = html.indexOf("</section>", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+
+  const sampleSection = html.slice(start, end);
+  assert.equal((sampleSection.match(/<article\b/g) || []).length, 2);
+  assert.match(sampleSection, /実在の募集ではなく、応募や問い合わせは受け付けていません/);
+  assert.equal((sampleSection.match(/見本・応募不可/g) || []).length, 2);
+  assert.doesNotMatch(sampleSection, /<(?:a|button)\b/);
+});
