@@ -1,4 +1,4 @@
-# スキ町！
+# スキマチ！
 
 ## 継続改善型テスト運用の流れ
 
@@ -280,7 +280,7 @@ Supabase標準メール送信はテスト向けで送信数が非常に限られ
    - Username: `resend`
    - Password: ResendのAPI key
    - Sender email: Resendで検証したドメイン上のアドレス（例: `auth@あなたのドメイン`）
-   - Sender name: `スキ町！`
+   - Sender name: `スキマチ！`
 4. テスト登録または確認メール送信を一度だけ行い、受信できることを確認します。送信上限はResendの契約・アカウント状態にも従います。
 
 ### Supabase の準備

@@ -43,8 +43,8 @@ test("guide and pilot notices stay accessible before search results without drop
   assert.match(html, /掲載者の本人確認は行っていません/);
   assert.match(html, /公式LINEからお問い合わせください/);
   assert.match(html, /テスト運用中も、ご利用・お仕事の掲載・応募を受け付けています/);
-  assert.match(html, /<title>スキ町！｜町田市周辺のお助け仕事掲示板<\/title>/);
+  assert.match(html, /<title>スキマチ！｜町田市周辺のお助け仕事掲示板<\/title>/);
   assert.match(html, /rel="canonical" href="https:\/\/suki-machi\.com\/"/);
-  assert.match(html, /property="og:site_name" content="スキ町！"/);
+  assert.match(html, /property="og:site_name" content="スキマチ！"/);
   assert.match(html, /"@type": "WebSite"/);
 });
