@@ -1,5 +1,42 @@
 const warnedJobSafetyIds = new Set();
 let legacySavedWorkDateFilter = "";
+const SAMPLE_JOBS = [
+  {
+    id: "sample-part-time",
+    is_sample: true,
+    job_lane: "part_time",
+    title: "イベント会場の設営サポート",
+    location: "東京都 町田市 町田駅周辺",
+    salary: "時給1,300円",
+    pay_type: "hourly",
+    reward_unit: "hourly",
+    pay_amount: 1300,
+    duties: "机や椅子の配置、備品整理などを行う想定の表示例です。事業者・日程・仕事内容は架空です。",
+    desired_datetime: "平日 9:00〜13:00（例）",
+    capacity: 1,
+    is_closed: true,
+    is_hidden: false,
+    work_preferences: [],
+    tags: []
+  },
+  {
+    id: "sample-help-request",
+    is_sample: true,
+    job_lane: "outsourcing",
+    title: "庭の草むしりのお手伝い",
+    location: "神奈川県 相模原市 中央区",
+    salary: "1回あたり（完了払い）3,000円",
+    reward_unit: "completion",
+    pay_amount: 3000,
+    duties: "草むしりと片付けを想定した表示例です。依頼者・日程・作業内容は架空です。",
+    desired_datetime: "作業時間2時間程度（例）",
+    capacity: 1,
+    is_closed: true,
+    is_hidden: false,
+    work_preferences: [],
+    tags: []
+  }
+];
 
 function normalizeJobSearchText(value) {
   return String(value ?? "")
@@ -30,6 +67,7 @@ function jobMatchesKeyword(job, keyword) {
     job.experience_requirement_details,
     job.overtime_details,
     job.allowance_details,
+    job.is_sample ? "見本 応募不可" : "",
     getWorkCategoryLabel(job.category),
     getPaymentMethodLabel(job.payment_method, job.payment_methods),
     payTypeLabels[getJobPayType(job)],
@@ -90,13 +128,14 @@ function renderJobList(resetLimit = false) {
   const preferredLocation = activeTab === "seeker" && seekerProfile ? seekerProfile.location || "" : "";
   const matchProfile = activeTab === "seeker" ? seekerProfile : null;
 
-                    const filteredJobs = cachedJobs
+                    const listingJobs = [...cachedJobs, ...SAMPLE_JOBS];
+                    const filteredJobs = listingJobs
     .filter(job =>
       jobMatchesKeyword(job, keyword) &&
       (!openJobsOnly || !isJobClosed(job)) &&
-        (!favoritesOnly || isFavorite(job.id)) &&
-        (!followedOnly || isFollowingEmployer(job.owner_id)) &&
-        (!hideApplied || !getSeekerApplication(job.id)) &&
+                        (!favoritesOnly || (!job.is_sample && isFavorite(job.id))) &&
+                        (!followedOnly || (!job.is_sample && isFollowingEmployer(job.owner_id))) &&
+                        (!hideApplied || job.is_sample || !getSeekerApplication(job.id)) &&
         (!capacityFilter || getCapacityOptionValue(job.capacity) === capacityFilter) &&
         (!categoryFilter || (job.category || "other") === categoryFilter) &&
         matchesJobWorkDate(job, workDateFilter) &&
@@ -106,7 +145,7 @@ function renderJobList(resetLimit = false) {
         (!salaryTypeFilter || getJobRewardUnit(job) === salaryTypeFilter) &&
         (!minimumSalary || (salaryTypeFilter && getJobPayAmount(job) >= minimumSalary)) &&
         (!selectedTags.length || selectedTags.some(tag => getNormalizedJobTags(job.tags).includes(tag))) &&
-        (!currentUser || !blockedUserIds.includes(job.owner_id)) &&
+        (job.is_sample || !currentUser || !blockedUserIds.includes(job.owner_id)) &&
         ((!isJobExpired(job) && !job.is_hidden) || (currentUser && job.owner_id === currentUser.id))
     )
 
@@ -141,7 +180,7 @@ function renderJobList(resetLimit = false) {
       return compareJobsByNewest(a, b);
     });
 
-  jobCount.innerText = `求人 ${filteredJobs.length}件`;
+  jobCount.innerText = `求人 ${filteredJobs.length}件${filteredJobs.some(job => job.is_sample) ? "（見本含む）" : ""}`;
   const activeFilters = [
     keyword && `キーワード: ${keyword}`,
     openJobsOnly && "募集中のみ",
@@ -186,6 +225,7 @@ function renderJobList(resetLimit = false) {
   const displayJobs = filteredJobs.slice(0, displayLimitJobs);
 
   jobList.innerHTML = displayJobs.map(job => {
+    const isSample = Boolean(job.is_sample);
     const matchDetails = matchProfile ? getJobMatchDetails(job, matchProfile) : null;
     const workPreferences = getWorkPreferenceLabels(job.work_preferences);
     const primaryImage = getJobImages(job)[0];
@@ -200,11 +240,12 @@ function renderJobList(resetLimit = false) {
         </div>`
       : "";
     return `
-    <article onclick="openModal(${job.id})" class="cursor-pointer group relative bg-white rounded-2xl border border-gray-100 p-5 transition-all hover:shadow-md hover:border-blue-200 sm:p-6 mb-4">
+    <article ${isSample ? `aria-label="${escapeHtml(job.title)}（見本・応募不可）"` : `onclick="openModal(${job.id})"`} class="${isSample ? "group relative bg-white rounded-2xl border border-amber-200 p-5 sm:p-6 mb-4" : "cursor-pointer group relative bg-white rounded-2xl border border-gray-100 p-5 transition-all hover:shadow-md hover:border-blue-200 sm:p-6 mb-4"}">
       ${primaryImage ? `<img src="${escapeHtml(primaryImage)}" alt="" loading="lazy" class="mb-4 aspect-[16/7] w-full rounded-xl bg-gray-100 object-cover">` : ""}
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
                         <div class="mb-3 flex flex-wrap gap-2">
+            ${isSample ? '<span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">見本・応募不可</span>' : ""}
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${job.job_lane === "outsourcing" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-900"}">${job.job_lane === "outsourcing" ? "お手伝い依頼" : "アルバイト求人"}</span>
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${isJobClosed(job) ? 'bg-gray-100 text-gray-500' : 'bg-emerald-50 text-emerald-700'}">${isJobClosed(job) ? '⛔ 募集終了' : '🟢 募集中'}</span>
             ${job.category && job.category !== "other" ? `<span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">${escapeHtml(getWorkCategoryLabel(job.category))}</span>` : ""}
@@ -212,21 +253,21 @@ function renderJobList(resetLimit = false) {
             ${job.moderation_status === "pending" ? '<span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">審査中・本人のみ表示</span>' : ""}
             ${job.moderation_status === "rejected" ? '<span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-800">審査結果を確認してください</span>' : ""}
             ${job.is_hidden ? '<span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-bold text-red-700">運営により非表示中</span>' : ''}
-            ${renderAppliedBadge(job.id)}
+            ${isSample ? "" : renderAppliedBadge(job.id)}
 
             ${Number(job.capacity) > 1 ? `<span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 uppercase">👥 募集人数 ${formatJobCapacity(job.capacity)}</span>` : ""}
           </div>
                                       <h3 class="break-words text-lg font-extrabold leading-tight text-gray-900 sm:text-xl group-hover:text-blue-700 transition-colors">${escapeHtml(job.title)}</h3>
-          ${renderEmployerProfileSummary(job.owner_id)}
+          ${isSample ? '<p class="mt-1 text-[10px] text-gray-500">表示確認用の架空例</p>' : renderEmployerProfileSummary(job.owner_id)}
           ${job.moderation_status === "rejected" && job.owner_id === currentUser?.id && job.moderation_note ? `<p class="mt-2 text-xs text-red-700">審査メモ: ${escapeHtml(job.moderation_note)}</p>` : ""}
-          <div class="flex items-center gap-2 mt-1">
+          ${isSample ? "" : `<div class="flex items-center gap-2 mt-1">
             <p class="text-[10px] font-medium text-gray-400 uppercase tracking-widest">${escapeHtml(formatJobFreshness(job))}</p>
             ${renderRatingBadge(job.owner_id)}
-          </div>
+          </div>`}
         </div>
 
 
-        ${!PILOT_MODE ? `<button type="button" aria-label="${isFavorite(job.id) ? 'お気に入りから削除' : 'お気に入りに追加'}" aria-pressed="${isFavorite(job.id)}" onclick="event.stopPropagation(); toggleFavorite(${job.id})" class="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-100 bg-amber-50/50 text-xl text-amber-500 hover:bg-amber-100 hover:text-amber-600 transition-all" title="${isFavorite(job.id) ? 'お気に入りから削除' : 'お気に入りに追加'}">${isFavorite(job.id) ? '★' : '☆'}</button>` : ""}
+        ${!isSample && !PILOT_MODE ? `<button type="button" aria-label="${isFavorite(job.id) ? 'お気に入りから削除' : 'お気に入りに追加'}" aria-pressed="${isFavorite(job.id)}" onclick="event.stopPropagation(); toggleFavorite(${job.id})" class="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-100 bg-amber-50/50 text-xl text-amber-500 hover:bg-amber-100 hover:text-amber-600 transition-all" title="${isFavorite(job.id) ? 'お気に入りから削除' : 'お気に入りに追加'}">${isFavorite(job.id) ? '★' : '☆'}</button>` : ""}
       </div>
       <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="flex items-center gap-3">
@@ -248,11 +289,11 @@ function renderJobList(resetLimit = false) {
       ${workPreferences.length ? `<div class="mt-4 flex flex-wrap gap-1.5">${workPreferences.slice(0, 3).map(value => `<span class="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-800">${escapeHtml(value)}</span>`).join("")}${workPreferences.length > 3 ? `<span class="self-center text-[10px] text-gray-500">ほか${workPreferences.length - 3}件</span>` : ""}</div>` : ""}
       ${getNormalizedJobTags(job.tags).length ? `<div class="mt-2 flex flex-wrap gap-1.5">${getNormalizedJobTags(job.tags).slice(0, 3).map(tag => `<span class="rounded-lg bg-blue-50/50 px-2.5 py-1 text-[10px] font-bold text-blue-600 ring-1 ring-inset ring-blue-100/50">${escapeHtml(tag)}</span>`).join("")}${getNormalizedJobTags(job.tags).length > 3 ? `<span class="text-[10px] text-gray-500 self-center">ほか${getNormalizedJobTags(job.tags).length - 3}件</span>` : ''}</div>` : ''}
       <div class="mt-5 flex items-center justify-between pt-4">
-         <div class="flex items-center text-xs font-bold text-blue-600">
-           詳細を見る
-           <svg class="ml-1 w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+         <div class="flex items-center text-xs font-bold ${isSample ? "text-amber-800" : "text-blue-600"}">
+           ${isSample ? "見本のため詳細・応募不可" : `詳細を見る
+           <svg class="ml-1 w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>`}
          </div>
-         ${activeTab === "employer" && currentUser && job.owner_id === currentUser.id ? `
+         ${!isSample && activeTab === "employer" && currentUser && job.owner_id === currentUser.id ? `
           <div class="flex gap-2">
             <button onclick="event.stopPropagation(); editJob(${job.id})" class="px-3 py-1.5 text-[10px] font-bold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">編集</button>
             <button onclick="event.stopPropagation(); toggleJobClosed(${job.id})" class="px-3 py-1.5 text-[10px] font-bold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">${job.is_closed ? '募集再開' : '募集終了'}</button>
@@ -417,14 +458,15 @@ function jobMatchesLocationFilter(jobLocation, selectedLocation) {
 function updateJobFilterOptions() {
   const locationSelect = document.getElementById("locationFilter");
   const previousLocation = locationSelect.value;
-  const locations = cachedJobs.flatMap(job => getLocationPreferenceEntries(job.location));
+  const listingJobs = [...cachedJobs, ...SAMPLE_JOBS];
+  const locations = listingJobs.flatMap(job => getLocationPreferenceEntries(job.location));
   populateLocationFilter(locationSelect, locations, previousLocation);
 
   const tagOptions = document.getElementById("tagFilterOptions");
   const previousTags = new Set(
     Array.from(tagOptions.querySelectorAll('input[name="tagFilter"]:checked')).map(input => input.value)
   );
-  const tags = [...new Set(cachedJobs.flatMap(job => getNormalizedJobTags(job.tags)))]
+  const tags = [...new Set(listingJobs.flatMap(job => getNormalizedJobTags(job.tags)))]
     .sort((a, b) => a.localeCompare(b, "ja"));
   tagOptions.replaceChildren();
   if (tags.length === 0) {

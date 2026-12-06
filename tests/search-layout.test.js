@@ -49,16 +49,14 @@ test("guide and pilot notices stay accessible before search results without drop
   assert.match(html, /"@type": "WebSite"/);
 });
 
-test("sample jobs are clearly labeled examples and cannot be applied to", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  const start = html.indexOf('<section id="sampleJobs"');
-  const end = html.indexOf("</section>", start);
-  assert.notEqual(start, -1);
-  assert.notEqual(end, -1);
-
-  const sampleSection = html.slice(start, end);
-  assert.equal((sampleSection.match(/<article\b/g) || []).length, 2);
-  assert.match(sampleSection, /実在の募集ではなく、応募や問い合わせは受け付けていません/);
-  assert.equal((sampleSection.match(/見本・応募不可/g) || []).length, 2);
-  assert.doesNotMatch(sampleSection, /<(?:a|button)\b/);
+test("sample jobs appear in the normal result list without application actions", () => {
+  const listings = fs.readFileSync(path.join(__dirname, "..", "scripts", "listings.js"), "utf8");
+  assert.equal((listings.match(/is_sample: true/g) || []).length, 2);
+  assert.match(listings, /const listingJobs = \[\.\.\.cachedJobs, \.\.\.SAMPLE_JOBS\]/);
+  assert.match(listings, /job\.is_sample \? "見本 応募不可" : ""/);
+  assert.match(listings, /jobCount\.innerText = `求人 \$\{filteredJobs\.length\}件\$\{filteredJobs\.some\(job => job\.is_sample\)/);
+  assert.match(listings, /aria-label="\$\{escapeHtml\(job\.title\)\}（見本・応募不可）"/);
+  assert.match(listings, /見本のため詳細・応募不可/);
+  assert.match(listings, /!isSample && !PILOT_MODE/);
+  assert.match(listings, /!isSample && activeTab === "employer"/);
 });
