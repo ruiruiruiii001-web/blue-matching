@@ -76,3 +76,16 @@ test("ended jobs are kept in a collapsed employer archive and excluded from the 
   assert.match(dashboard, /<details class="mt-5[^"]*">/);
   assert.match(dashboard, /終了した募集（\$\{endedJobs\.length\}件）/);
 });
+
+test("employer people search uses the same panel and card-list structure as job search", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const searchPanelClose = html.indexOf('id="jobSearchPanel"') + html.slice(html.indexOf('id="jobSearchPanel"')).indexOf("</div>");
+  assert.ok(html.indexOf('id="employerSeekerSearch"') > html.indexOf('id="jobSearchPanel"'));
+  assert.ok(html.indexOf('id="employerSeekerSearchResults"') > searchPanelClose);
+  assert.ok(html.indexOf('id="employerSeekerSearchResults"') < html.indexOf('id="jobList"'));
+  assert.equal((html.match(/id="jobLaneFilter"/g) || []).length, 1);
+
+  const seekerSearch = fs.readFileSync(path.join(__dirname, "..", "scripts", "employer-seeker-search.js"), "utf8");
+  assert.match(seekerSearch, /seekerSearchResults\?\.classList\.toggle\("hidden", !isPeopleSearch\)/);
+  assert.match(seekerSearch, /プロフィールの詳細を見る/);
+});

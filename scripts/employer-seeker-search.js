@@ -15,6 +15,9 @@ function updateAccountSearchSurface() {
   const jobSearchPanel = document.getElementById("jobSearchPanel");
   const jobSearchControls = document.getElementById("jobSearchControls");
   const seekerSearchPanel = document.getElementById("employerSeekerSearch");
+  const seekerSearchResults = document.getElementById("employerSeekerSearchResults");
+  const seekerSearchSort = document.getElementById("seekerSearchSort");
+  const jobSort = document.getElementById("jobSort");
   const jobList = document.getElementById("jobList");
   const jobCount = document.getElementById("jobCount");
   const jobListTitle = document.getElementById("jobListTitle");
@@ -29,6 +32,9 @@ function updateAccountSearchSurface() {
 
   jobSearchControls?.classList.toggle("hidden", isEmployerTab);
   seekerSearchPanel.classList.toggle("hidden", !isPeopleSearch);
+  seekerSearchResults?.classList.toggle("hidden", !isPeopleSearch);
+  seekerSearchSort?.classList.toggle("hidden", !isPeopleSearch);
+  jobSort?.classList.toggle("hidden", isEmployerTab);
   jobList.classList.toggle("hidden", isEmployerTab);
   jobCount.classList.toggle("hidden", isEmployerTab && !canSearchSeekers);
   jobTrustNotice?.classList.toggle("hidden", isPeopleSearch || isEmployerTab);
@@ -328,30 +334,41 @@ function renderEmployerSeekerSearch(resetLimit = false) {
       : matchedJob
         ? '<p class="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-600">比較できる希望条件が未登録です。プロフィール内容を参考にしてください。</p>'
         : "";
-    return `<article class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md sm:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-        <div class="min-w-0">
-          <h3 class="break-words text-lg font-extrabold leading-tight text-gray-900">${escapeHtml(String(profile.job_type || "希望する仕事は未設定"))}</h3>
-          <p class="mt-1 text-sm text-gray-600">📍 ${escapeHtml(String(profile.location || "希望勤務地未設定"))}</p>
+    return `<article class="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md sm:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="mb-3 flex flex-wrap gap-2">
+            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">🟢 公開中</span>
+            ${!PILOT_MODE && isAvailableToday ? '<span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900">今日は働けます</span>' : ""}
+            <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-800">${escapeHtml(getSeekerExperienceLabel(profile.exp_years))}</span>
+          </div>
+          <h3 class="break-words text-lg font-extrabold leading-tight text-gray-900 sm:text-xl group-hover:text-blue-700 transition-colors">${escapeHtml(String(profile.job_type || "希望する仕事は未設定"))}</h3>
+          <p class="mt-2 line-clamp-2 text-sm leading-6 text-gray-600">${escapeHtml(String(profile.experience_details || "経験した作業・できることは未登録です。"))}</p>
         </div>
-        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">公開中</span>
       </div>
-      <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <div><dt class="text-xs font-bold text-gray-500">仕事の経験</dt><dd class="mt-1 font-medium text-gray-800">${escapeHtml(getSeekerExperienceLabel(profile.exp_years))}</dd></div>
-        <div class="sm:col-span-2"><dt class="text-xs font-bold text-gray-500">経験した作業・できること</dt><dd class="mt-1 whitespace-pre-wrap font-medium text-gray-800">${escapeHtml(String(profile.experience_details || "未登録"))}</dd></div>
-        <div><dt class="text-xs font-bold text-gray-500">希望給与</dt><dd class="mt-1 font-medium text-gray-800">${escapeHtml(pay)}</dd></div>
-        <div><dt class="text-xs font-bold text-gray-500">体を使う作業への自信</dt><dd class="mt-1 font-medium text-gray-800">${escapeHtml(getSeekerStaminaLabel(profile.stamina))}</dd></div>
-        ${!PILOT_MODE ? `<div class="sm:col-span-2"><dt class="text-xs font-bold text-gray-500">今日の状況</dt><dd class="mt-1 flex flex-wrap gap-1.5">${availableTodayBadge}</dd></div>` : ""}
-        <div><dt class="text-xs font-bold text-gray-500">資格</dt><dd class="mt-1 flex flex-wrap gap-1.5">${licenses}</dd></div>
-      </dl>
-      <div class="mt-4">
-        <p class="text-xs font-bold text-gray-500">希望する働き方</p>
-        <div class="mt-1 flex flex-wrap gap-1.5">${workPreferences.length
-          ? workPreferences.map(value => `<span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800">${escapeHtml(value)}</span>`).join("")
-          : '<span class="text-sm text-gray-500">未設定</span>'}</div>
+      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="flex items-center gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-500 text-sm">📍</div>
+          <div class="min-w-0"><p class="text-[10px] font-bold text-gray-400 uppercase">希望勤務地</p><p class="truncate text-sm font-bold text-gray-700">${escapeHtml(String(profile.location || "未設定"))}</p></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 text-sm">💰</div>
+          <div class="min-w-0"><p class="text-[10px] font-bold text-emerald-600/50 uppercase">希望給与</p><p class="truncate text-base font-black text-emerald-700">${escapeHtml(pay)}</p></div>
+        </div>
       </div>
       ${matchLabel}
-      <p class="mt-4 border-t border-gray-100 pt-3 text-[10px] font-medium text-gray-400">プロフィール更新: ${formatDashboardDate(profile.updated_at)}</p>
+      <div class="mt-4 flex flex-wrap gap-1.5">${workPreferences.slice(0, 3).map(value => `<span class="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-800">${escapeHtml(value)}</span>`).join("")}${workPreferences.length > 3 ? `<span class="self-center text-[10px] text-gray-500">ほか${workPreferences.length - 3}件</span>` : ""}</div>
+      <details class="mt-5 border-t border-gray-100 pt-4">
+        <summary class="cursor-pointer text-sm font-bold text-blue-600">プロフィールの詳細を見る</summary>
+        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+          <div><dt class="text-xs font-bold text-gray-500">経験した作業・できること</dt><dd class="mt-1 whitespace-pre-wrap font-medium text-gray-800">${escapeHtml(String(profile.experience_details || "未登録"))}</dd></div>
+          <div><dt class="text-xs font-bold text-gray-500">体を使う作業への自信</dt><dd class="mt-1 font-medium text-gray-800">${escapeHtml(getSeekerStaminaLabel(profile.stamina))}</dd></div>
+          ${!PILOT_MODE ? `<div class="sm:col-span-2"><dt class="text-xs font-bold text-gray-500">今日の状況</dt><dd class="mt-1 flex flex-wrap gap-1.5">${availableTodayBadge}</dd></div>` : ""}
+          <div><dt class="text-xs font-bold text-gray-500">資格</dt><dd class="mt-1 flex flex-wrap gap-1.5">${licenses}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-xs font-bold text-gray-500">希望する働き方</dt><dd class="mt-1 flex flex-wrap gap-1.5">${workPreferences.length ? workPreferences.map(value => `<span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800">${escapeHtml(value)}</span>`).join("") : '<span class="text-sm text-gray-500">未設定</span>'}</dd></div>
+        </dl>
+      </details>
+      <p class="mt-4 text-[10px] font-medium text-gray-400">プロフィール更新: ${formatDashboardDate(profile.updated_at)}</p>
     </article>`;
   }).join("");
 
