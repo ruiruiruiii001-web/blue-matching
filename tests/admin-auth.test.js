@@ -16,6 +16,13 @@ function setup(outcome = {}) {
   let widget;
   let resetCount = 0;
   let initialized = 0;
+  const adminAuth = {
+    async signInWithPassword(input) {
+      calls.push(input);
+      if (outcome.throwError) throw new Error("offline");
+      return outcome;
+    }
+  };
   const window = {
     turnstile: {
       render(selector, options) { widget = options; return "widget"; },
@@ -24,20 +31,22 @@ function setup(outcome = {}) {
   };
   const context = vm.createContext({
     window,
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_KEY: "public-key",
+    supabase: {
+      createClient(url, key, options) {
+        assert.equal(url, "https://example.supabase.co");
+        assert.equal(key, "public-key");
+        assert.equal(options.auth.storageKey, "sukimachi-admin-auth");
+        assert.notEqual(options.auth.storageKey, "sb-example-auth-token");
+        return { auth: adminAuth };
+      }
+    },
     document: {
       getElementById: id => nodes[id],
       querySelector: () => ({ content: "site-key" }),
       createElement: () => ({}),
       head: { appendChild() {} }
-    },
-    supabaseClient: {
-      auth: {
-        async signInWithPassword(input) {
-          calls.push(input);
-          if (outcome.throwError) throw new Error("offline");
-          return outcome;
-        }
-      }
     },
     setAdminStatus: (message, isError) => messages.push({ message, isError }),
     initializeAdmin: async () => { initialized++; },

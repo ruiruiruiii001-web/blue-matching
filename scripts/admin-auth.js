@@ -1,6 +1,14 @@
 let adminTurnstileToken = null;
 let adminTurnstileWidgetId = null;
 let adminTurnstileStarted = false;
+const adminSupabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    storageKey: "sukimachi-admin-auth",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false
+  }
+});
 
 function setAdminTurnstileStatus(message, isError = false) {
   const status = document.getElementById("adminTurnstileStatus");
@@ -62,7 +70,7 @@ async function submitAdminLogin(event) {
   button.disabled = true;
   setAdminStatus("ログインしています…");
   try {
-    const { error } = await supabaseClient.auth.signInWithPassword({
+    const { error } = await adminSupabaseClient.auth.signInWithPassword({
       email: document.getElementById("adminEmail").value.trim(),
       password: document.getElementById("adminPassword").value,
       options: { captchaToken: adminTurnstileToken }

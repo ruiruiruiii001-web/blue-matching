@@ -36,7 +36,7 @@ async function editAdminNote(table, id, currentNote, reload) {
     setAdminStatus("メモは500文字以内で入力してください。", true);
     return;
   }
-  const { error } = await supabaseClient.from(table).update({ admin_note: note.trim() || null }).eq("id", id);
+  const { error } = await adminSupabaseClient.from(table).update({ admin_note: note.trim() || null }).eq("id", id);
   if (error) {
     setAdminStatus(`メモを保存できませんでした: ${error.message}`, true);
     return;
@@ -49,7 +49,7 @@ async function loadAdminExtras() {
 }
 
 async function loadMessageReports() {
-  const { data, error } = await supabaseClient
+  const { data, error } = await adminSupabaseClient
     .from("message_reports")
     .select("id, application_id, reported_user_id, reason, details, message_body, status, admin_note, created_at")
     .order("created_at", { ascending: false })
@@ -63,7 +63,7 @@ async function loadMessageReports() {
 }
 
 async function setMessageReportStatus(id, status) {
-  const { error } = await supabaseClient.from("message_reports").update({ status }).eq("id", id);
+  const { error } = await adminSupabaseClient.from("message_reports").update({ status }).eq("id", id);
   if (error) {
     setAdminStatus(`通報の状態を更新できませんでした: ${error.message}`, true);
     return;
@@ -120,9 +120,9 @@ function renderMessageReports() {
 async function loadAdminUsers() {
   const query = document.getElementById("adminUserQuery").value.trim();
   const [usersResult, logsResult, suspendedResult] = await Promise.all([
-    supabaseClient.rpc("admin_list_users", { p_query: query || null, p_limit: 50 }),
-    supabaseClient.from("suspension_log").select("user_id, action, reason, created_at").order("created_at", { ascending: false }).limit(500),
-    supabaseClient.from("suspended_users").select("user_id")
+    adminSupabaseClient.rpc("admin_list_users", { p_query: query || null, p_limit: 50 }),
+    adminSupabaseClient.from("suspension_log").select("user_id, action, reason, created_at").order("created_at", { ascending: false }).limit(500),
+    adminSupabaseClient.from("suspended_users").select("user_id")
   ]);
   if (usersResult.error) {
     adminUsers.replaceChildren(createElement("p", "rounded-lg bg-red-50 p-4 text-sm text-red-800", `ユーザーを読み込めませんでした。移行SQL（20261108）を実行済みか確認してください: ${usersResult.error.message}`));

@@ -1,7 +1,7 @@
 async function loadAdminPilotOverview() {
   const container = document.getElementById("adminPilotOverview");
   container.replaceChildren(createElement("p", "text-sm text-gray-600", "読み込んでいます…"));
-  const { data, error } = await supabaseClient.rpc("admin_pilot_overview");
+  const { data, error } = await adminSupabaseClient.rpc("admin_pilot_overview");
   if (error || !data) {
     container.replaceChildren(createElement("p", "text-sm text-red-700", `テスト運用の状況を読み込めませんでした: ${error?.message || "応答がありません"}`));
     return;

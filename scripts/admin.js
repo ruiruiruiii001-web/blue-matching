@@ -45,7 +45,7 @@ function createActionButton(label, className, onClick) {
 
 async function initializeAdmin() {
   const loginForm = document.getElementById("adminLoginForm");
-  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  const { data: { session }, error: sessionError } = await adminSupabaseClient.auth.getSession();
   if (sessionError || !session) {
     loginForm.classList.remove("hidden");
     setAdminStatus(sessionError ? `ログイン状態を確認できませんでした: ${sessionError.message}` : "運営者アカウントでログインしてください。", true);
@@ -53,7 +53,7 @@ async function initializeAdmin() {
     return;
   }
   loginForm.classList.add("hidden");
-  const { data: isAdmin, error } = await supabaseClient.rpc("is_admin");
+  const { data: isAdmin, error } = await adminSupabaseClient.rpc("is_admin");
   if (error) {
     setAdminStatus(`権限を確認できませんでした。移行SQLを実行済みか確認してください: ${error.message}`, true);
     return;
@@ -72,7 +72,7 @@ async function initializeAdmin() {
 
 async function loadPendingJobs() {
   adminPendingJobs.replaceChildren(createElement("p", "text-sm text-gray-600", "審査待ちを読み込んでいます…"));
-  const { data: jobs, error } = await supabaseClient
+  const { data: jobs, error } = await adminSupabaseClient
     .from("published_jobs")
     .select("id, title, category, job_lane, business_verification_url, work_setting, work_date, desired_datetime, start_time, end_time, location, salary, duties, payment_method, payment_methods, pay_condition_details, break_minutes, overtime_details, allowance_details, work_preferences, required_licenses, preferred_licenses, experience_requirement_details, tags, image_url, image_urls, created_at")
     .eq("moderation_status", "pending")
@@ -167,7 +167,7 @@ async function reviewJob(jobId, decision) {
     }
   }
 
-  const { error } = await supabaseClient.rpc("admin_review_job", {
+  const { error } = await adminSupabaseClient.rpc("admin_review_job", {
     p_job_id: jobId,
     p_decision: decision,
     p_note: note
@@ -183,7 +183,7 @@ async function reviewJob(jobId, decision) {
 
 async function loadReports() {
   setAdminStatus("通報を読み込んでいます…");
-  const { data: reports, error } = await supabaseClient
+  const { data: reports, error } = await adminSupabaseClient
     .from("job_reports")
     .select("id, job_id, job_title, reason, details, status, admin_note, created_at")
     .order("created_at", { ascending: false })
@@ -197,7 +197,7 @@ async function loadReports() {
   const jobIds = [...new Set(adminReportRows.map(report => Number(report.job_id)).filter(Number.isInteger))];
   adminJobsById = new Map();
   if (jobIds.length) {
-    const { data: jobs, error: jobsError } = await supabaseClient
+    const { data: jobs, error: jobsError } = await adminSupabaseClient
       .from("published_jobs")
       .select("id, title, is_hidden, hidden_reason, is_closed, expires_at, owner_id")
       .in("id", jobIds);
@@ -207,7 +207,7 @@ async function loadReports() {
     }
     (jobs || []).forEach(job => adminJobsById.set(String(job.id), job));
   }
-  const { data: suspended, error: suspendedError } = await supabaseClient
+  const { data: suspended, error: suspendedError } = await adminSupabaseClient
     .from("suspended_users")
     .select("user_id");
   if (suspendedError) {
@@ -288,7 +288,7 @@ function renderReports() {
 }
 
 async function setReportStatus(reportId, status) {
-  const { error } = await supabaseClient.from("job_reports").update({ status }).eq("id", reportId);
+  const { error } = await adminSupabaseClient.from("job_reports").update({ status }).eq("id", reportId);
   if (error) {
     setAdminStatus(`通報の状態を更新できませんでした: ${error.message}`, true);
     return false;
@@ -298,7 +298,7 @@ async function setReportStatus(reportId, status) {
 }
 
 async function setJobHidden(jobId, hidden, reason) {
-  const { error } = await supabaseClient.rpc("admin_set_job_hidden", {
+  const { error } = await adminSupabaseClient.rpc("admin_set_job_hidden", {
     p_job_id: jobId,
     p_hidden: hidden,
     p_reason: reason
@@ -321,7 +321,7 @@ async function suspendOwner(ownerId, suspended) {
       return;
     }
   }
-  const { error } = await supabaseClient.rpc("admin_set_user_suspended", {
+  const { error } = await adminSupabaseClient.rpc("admin_set_user_suspended", {
     p_user_id: ownerId,
     p_suspended: suspended,
     p_reason: reason
